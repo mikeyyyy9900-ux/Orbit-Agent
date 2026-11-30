@@ -5,7 +5,7 @@ import { isSensitivePath } from '../../security/pathGuard';
 import { sha256, sanitizeMemoryText } from './sanitize';
 import type { ProjectKnowledge } from './types';
 
-const STRUCTURE_IGNORE = new Set(['node_modules', 'dist', 'out', '.git', '.next', 'coverage', 'vendor', 'target', 'bin', 'obj', '.vscode-test', '.gradle', '__pycache__']);
+const STRUCTURE_IGNORE = new Set(['node_modules', 'dist', 'out', '.git', '.next', 'coverage', 'vendor', 'target', 'bin', 'obj', '.vscode-test', '.gradle', '__pycache__', 'self-learning', 'learning', 'environment-health', 'graft']);
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md', 'CLAUDE.local.md', '.claude/CLAUDE.md', '.orbit/rules.md', 'CONTRIBUTING.md', 'README.md', 'README', 'docs'];
 const CONFIG_FILES = ['package.json', 'tsconfig.json', 'tsconfig.base.json', 'vite.config.ts', 'next.config.js', 'pyproject.toml', 'requirements.txt', 'Cargo.toml', 'go.mod', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'global.json', '.nvmrc', '.python-version'];
 

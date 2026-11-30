@@ -15,6 +15,10 @@ out/
 # Local scratch files
 text_typescript_*.json
 /learning/
+/self-learning/
+/environment-health/
+/check.log
+/package.log
 
 # OS files
 .DS_Store
