@@ -361,6 +361,62 @@ export class MessageRouter {
         await this.controller.clearEnvironmentHealth();
         return true;
 
+      case 'learningCenterSnapshot':
+        return await this.controller.learningCenterSnapshot();
+
+      case 'selfLearningRetrieve': {
+        const query = requireString(params, 'query');
+        const taskId = typeof params.taskId === 'string' ? params.taskId : undefined;
+        return await this.controller.selfLearningRetrieve(query, taskId);
+      }
+
+      case 'selfLearningRemember': {
+        const content = requireString(params, 'content');
+        return await this.controller.selfLearningRemember(content, params.scope as never);
+      }
+
+      case 'selfLearningUpdate': {
+        const id = requireString(params, 'id');
+        return await this.controller.selfLearningUpdate(id, asRecord(params.patch) as never);
+      }
+
+      case 'selfLearningDelete': {
+        const id = requireString(params, 'id');
+        return await this.controller.selfLearningDelete(id);
+      }
+
+      case 'selfLearningClearProject':
+        return await this.controller.selfLearningClearProject();
+
+      case 'selfLearningClearAll':
+        return await this.controller.selfLearningClearAll();
+
+      case 'selfLearningConsolidate':
+        return await this.controller.selfLearningConsolidate(params.dryRun === true);
+
+      case 'selfLearningQuarantine': {
+        const id = requireString(params, 'id');
+        const reason = typeof params.reason === 'string' ? params.reason : 'suspicious';
+        return await this.controller.selfLearningQuarantine(id, reason);
+      }
+
+      case 'selfLearningRelease': {
+        const id = requireString(params, 'id');
+        return await this.controller.selfLearningRelease(id, params.developerConfirmed === true);
+      }
+
+      case 'selfLearningResolveConflict':
+        return await this.controller.selfLearningResolveConflict(asRecord(params.conflict) as never);
+
+      case 'selfLearningRestoreVersion': {
+        const id = requireString(params, 'id');
+        const version = typeof params.version === 'number' ? params.version : 0;
+        return await this.controller.selfLearningRestoreVersion(id, version);
+      }
+
+      case 'selfLearningExtractProject':
+        return await this.controller.selfLearningExtractProject(typeof params.root === 'string' ? params.root : undefined);
+
       case 'listLearnings':
         return await this.controller.listLearnings();
 
@@ -453,7 +509,7 @@ export class MessageRouter {
 
       case 'clearData': {
         const scope = params.scope;
-        if (scope !== 'conversations' && scope !== 'secrets' && scope !== 'memory' && scope !== 'learnings' && scope !== 'all') {
+        if (scope !== 'conversations' && scope !== 'secrets' && scope !== 'memory' && scope !== 'learnings' && scope !== 'self-learning' && scope !== 'all') {
           throw new OrbitError('invalid-request', 'Invalid clear scope.');
         }
         if (scope === 'conversations' || scope === 'all') {
@@ -467,6 +523,9 @@ export class MessageRouter {
         }
         if (scope === 'learnings' || scope === 'all') {
           await this.controller.clearLearnings();
+        }
+        if (scope === 'self-learning' || scope === 'all') {
+          await this.controller.selfLearningClearAll();
         }
         await this.controller.refreshState();
         this.bridge.broadcast({

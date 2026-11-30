@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { AgentViewProvider } from './views/agentViewProvider';
 import { EnvironmentHealthViewProvider } from './views/EnvironmentHealthViewProvider';
+import { LearningCenterViewProvider } from './views/LearningCenterViewProvider';
 import { MessageRouter } from './views/webviewMessageRouter';
 import { OrbitEditorPanel } from './views/editorPanel';
 import { UiBridge } from './application/uiBridge';
@@ -42,6 +43,13 @@ export function activate(context: vscode.ExtensionContext): void {
   const environmentHealthProvider = new EnvironmentHealthViewProvider(router);
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(EnvironmentHealthViewProvider.viewType, environmentHealthProvider, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+  );
+
+  const learningCenterProvider = new LearningCenterViewProvider(router);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(LearningCenterViewProvider.viewType, learningCenterProvider, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
   );

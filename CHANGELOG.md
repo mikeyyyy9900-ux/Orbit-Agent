@@ -1,5 +1,23 @@
 # Change Log
 
+## 0.1.24
+
+**Production-ready Self-Learning Intelligence System.**
+
+- New `src/application/selfLearning` with `SelfLearningEngine`, `MemoryManager`, `SelfLearningMemoryStore`, `MemoryRetriever`, `FeedbackCollector`, `UserCorrectionAnalyzer`, `TaskOutcomeAnalyzer`, `ProjectKnowledgeExtractor`, offline `SemanticSearchEngine`, `MemoryConsolidator`, `ConfidenceEvaluator`, `AdaptiveExecutionEngine`, `MemoryConflictResolutionEngine`, `MemorySecurityEngine`. No underlying model retraining.
+- Global/project/task/episodic/semantic memories; explicit developer/project/workspace/global/task scope; verified outcomes; no indiscriminate chat storage; no fake metrics.
+- Learns corrections, accepted/rejected suggestions, successful/failed approaches, debugging, tool usage, project conventions, architecture, dependencies, testing, restrictions, developer instructions. Untrusted sources stay unverified factual context.
+- Persistent schema-v1 `<globalStorage>/self-learning/memory.json`, atomic read-back, immutable `audit.jsonl`, versioning, restoration, original evidence, caps, offline, retention/confidence decay. No secrets/`.env`. Existing `MemoryStore`, `LearningStore`, execution/verification reused.
+- Relevance-ranked bounded retrieval; keyword + offline semantic + scope/recency/confidence/importance/verification; `memoryTokenBudget`; `orbit.selfLearning.memoryRetrieval`; usage feedback.
+- Consolidation dedup + evidence preservation + conflict flagging + outdated removal; `memoryConsolidation*`; never discards important architecture.
+- `AdaptiveExecutionEngine` uses verified memory, known restrictions, failed approaches; no extra model switching.
+- `MemoryConflictResolutionEngine`; priority rules; scope/authority/time; current explicit user; deferred clarification; versioned resolution; transparent conflicts.
+- `MemorySecurityEngine` prompt-injection/memory-poisoning; trust; `canAuthorizeActions=false`; no memory authority/security/approval bypass; quarantine/release; integrity; project isolation; no external upload; `orbit.selfLearning.quarantineSuspicious`.
+- `AGENT LEARNING CENTER` view + `orbit.openLearningCenter` / `orbit.clearSelfLearning`; dashboard, memories, search/edit/delete, source/trust, history, conflicts, security, quarantine, clear project/all. `orbit.selfLearning.*` settings; `orbit.selfLearning.allowExternalEmbeddings=false`.
+- RPCs. `clearData self-learning`.
+- Scenario tests 1-10 + poisoning + conflicts + offline + persistence. `npm run check`: **38 test files / 218 tests passed**.
+- `docs/SELF_LEARNING.md`.
+
 ## 0.1.23
 
 **Self-Healing Development Environment.**

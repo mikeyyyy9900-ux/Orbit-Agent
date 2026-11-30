@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -40,7 +40,10 @@
     "onView:orbit.environmentHealth",
     "onCommand:orbit.environmentHealth",
     "onCommand:orbit.scanEnvironment",
-    "onCommand:orbit.clearEnvironmentHealth"
+    "onCommand:orbit.clearEnvironmentHealth",
+    "onView:orbit.learningCenter",
+    "onCommand:orbit.openLearningCenter",
+    "onCommand:orbit.clearSelfLearning"
   ],
   "contributes": {
     "viewsContainers": {
@@ -67,6 +70,13 @@
           "type": "webview",
           "icon": "media/orbit-activity.svg",
           "contextualTitle": "Environment Health"
+        },
+        {
+          "id": "orbit.learningCenter",
+          "name": "Agent Learning Center",
+          "type": "webview",
+          "icon": "media/orbit-activity.svg",
+          "contextualTitle": "Agent Learning Center"
         }
       ]
     },
@@ -174,6 +184,17 @@
       {
         "command": "orbit.clearEnvironmentHealth",
         "title": "Clear Environment Health History",
+        "category": "Orbit Agent"
+      },
+      {
+        "command": "orbit.openLearningCenter",
+        "title": "Open Agent Learning Center",
+        "category": "Orbit Agent",
+        "icon": "$(book)"
+      },
+      {
+        "command": "orbit.clearSelfLearning",
+        "title": "Clear Self-Learning Data",
         "category": "Orbit Agent"
       }
     ],
@@ -487,6 +508,102 @@
             "type": "string"
           },
           "description": "Enabled diagnostic modules."
+        },
+        "orbit.selfLearning.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable persistent self-learning intelligence."
+        },
+        "orbit.selfLearning.automaticLearning": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically record verified lessons and feedback."
+        },
+        "orbit.selfLearning.projectMemory": {
+          "type": "boolean",
+          "default": true,
+          "description": "Learn workspace-specific project memory."
+        },
+        "orbit.selfLearning.globalPreferences": {
+          "type": "boolean",
+          "default": true,
+          "description": "Remember explicit global developer preferences."
+        },
+        "orbit.selfLearning.learnFromCorrections": {
+          "type": "boolean",
+          "default": true,
+          "description": "Store explicit user corrections."
+        },
+        "orbit.selfLearning.learnFromTaskOutcomes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Learn only from verified task outcomes and known failed approaches."
+        },
+        "orbit.selfLearning.memoryConsolidation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Consolidate duplicate/conflicting memory."
+        },
+        "orbit.selfLearning.memoryRetrieval": {
+          "type": "boolean",
+          "default": true,
+          "description": "Retrieve relevant memories."
+        },
+        "orbit.selfLearning.learnFromToolUsage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Track verified tool usage patterns."
+        },
+        "orbit.selfLearning.maxRetrievedMemories": {
+          "type": "number",
+          "default": 8,
+          "minimum": 0,
+          "maximum": 50
+        },
+        "orbit.selfLearning.memoryTokenBudget": {
+          "type": "number",
+          "default": 4000,
+          "minimum": 256,
+          "maximum": 32000
+        },
+        "orbit.selfLearning.memoryConsolidationIntervalMs": {
+          "type": "number",
+          "default": 86400000,
+          "minimum": 60000,
+          "maximum": 2592000000
+        },
+        "orbit.selfLearning.adaptiveExecution": {
+          "type": "boolean",
+          "default": true,
+          "description": "Adapt workflow using relevant memory."
+        },
+        "orbit.selfLearning.semanticSearch": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use offline semantic fallback. No external embeddings by default."
+        },
+        "orbit.selfLearning.backgroundConsolidation": {
+          "type": "boolean",
+          "default": false
+        },
+        "orbit.selfLearning.allowExternalEmbeddings": {
+          "type": "boolean",
+          "default": false,
+          "description": "Not enabled; no external embedding upload."
+        },
+        "orbit.selfLearning.confidenceDecay": {
+          "type": "boolean",
+          "default": true
+        },
+        "orbit.selfLearning.quarantineSuspicious": {
+          "type": "boolean",
+          "default": true
+        },
+        "orbit.selfLearning.memoryRetentionMs": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Optional memory retention in ms; 0 = retain."
         }
       }
     }

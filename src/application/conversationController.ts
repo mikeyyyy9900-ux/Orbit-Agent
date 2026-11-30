@@ -43,6 +43,9 @@ import type { ConversationStore } from '../storage/conversationStore';
 import type { MemoryStore } from '../storage/memoryStore';
 import { LearningStore, type LearningInput } from './learning/LearningStore';
 import { createSelfHealingEngine, type SelfHealingEngine, type ApprovalDecision, type EnvironmentEvent } from './selfHealing';
+import { DEFAULT_SELF_LEARNING_SETTINGS, SelfLearningEngine } from './selfLearning/SelfLearningEngine';
+import { SelfLearningMemoryStore } from './selfLearning/MemoryStore';
+import type { MemoryScope, SelfLearningMemory, TaskOutcome } from './selfLearning/types';
 import { abortLearning, toolLearning, userCorrectionLearning, verificationLearning } from './learning/LearningEngine';
 import type { LearningView } from '../shared/protocol';
 import { PathGuard } from '../security/pathGuard';
@@ -100,6 +103,7 @@ export class ConversationController {
   private readonly marketplace: MarketplaceRegistry;
   private readonly learning: LearningStore;
   private readonly selfHealing: SelfHealingEngine;
+  private readonly selfLearning: SelfLearningEngine;
   private selfHealingTimer?: NodeJS.Timeout;
   private learningBypass = false;
   private readonly skillHooks: SkillHookRunner;
@@ -147,6 +151,13 @@ export class ConversationController {
     this.marketplace = new MarketplaceRegistry(this.globalStorageRoot());
     this.learning = new LearningStore(context.globalState, path.join(this.globalStorageRoot(), 'learning'));
     this.selfHealing = createSelfHealingEngine(context, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath);
+    const learningRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    this.selfLearning = new SelfLearningEngine(
+      new SelfLearningMemoryStore(path.join(this.globalStorageRoot(), 'self-learning')),
+      learningRoot,
+      selfLearningSettings(),
+    );
+    void this.selfLearning.extractProjectKnowledge(learningRoot).catch(() => undefined);
     if (vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('enabled', true) &&
         vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('backgroundHealthChecks', false)) {
       this.selfHealingTimer = setInterval(() => { void this.scanEnvironmentHealth().catch(() => undefined); }, 5 * 60_000);
@@ -271,6 +282,7 @@ export class ConversationController {
   }
 
   async refreshState(): Promise<void> {
+    this.selfLearning.updateSettings(selfLearningSettings());
     const state = await this.buildStateSafe();
     this.bridge.broadcast({ type: 'state', state });
   }
@@ -346,10 +358,14 @@ export class ConversationController {
     }
     // A plain-language "remember X" is treated as an explicit durable memory.
     const rememberMatch = /^\s*(?:please\s+)?(?:remember|don't forget)\s+(?:that\s+)?(.+)$/i.exec(text);
-    if (rememberMatch) await this.remember(rememberMatch[1]);
+    if (rememberMatch) {
+      await this.remember(rememberMatch[1]);
+      await this.selfLearning.rememberExplicit(rememberMatch[1], { type: 'workspace', projectRoot: getWorkspaceInfo().root }).catch(() => undefined);
+    }
     this.learningBypass = /\b(retry|try again|do it|go ahead|yes,? do)\b/i.test(text);
     const correction = userCorrectionLearning(text, getWorkspaceInfo().root);
     if (correction) this.recordLearning(correction);
+    await this.selfLearning.recordCorrection(text).catch(() => undefined);
     // Claude-style `/skill-name args` expands trusted SKILL.md instructions.
     const workspace = getWorkspaceInfo();
     const expansion = await this.expandSkillCommand(text);
@@ -550,6 +566,15 @@ export class ConversationController {
     const pathGuard = new PathGuard(vscode.workspace.workspaceFolders);
     const history = this.buildHistory(new Set([userMessage.id, assistantMessage.id]));
     const learningContext = this.learning.context(workspace.root);
+    const selfLearningRetrieval = await this.selfLearning.retrieve(text, assistantMessage.id).catch(() => ({ memories: [], context: '', blocked: 0, conflictsResolved: 0 }));
+    const retrievedMemoryIds = selfLearningRetrieval.memories.map((entry) => entry.memory.id);
+    const adaptivePlan = await this.selfLearning.plan(text, [], [], assistantMessage.id).catch(() => undefined);
+    const selfLearningContext = [
+      selfLearningRetrieval.context,
+      adaptivePlan && this.selfLearning.settings.adaptiveExecution
+        ? `Adaptive execution: complexity=${adaptivePlan.taskComplexity}; workflow=${adaptivePlan.workflow}; verification=${adaptivePlan.verificationSteps.join(', ')}; avoid=${adaptivePlan.avoidApproaches.join('; ') || 'none known'}`
+        : '',
+    ].filter(Boolean).join('\n\n');
 
     const auth = await this.configService.getAuth(provider.id);
     if (skillMeta?.context === 'fork' && expansion?.skill) {
@@ -618,7 +643,7 @@ export class ConversationController {
           ...this.listMemory().map((fact) => fact.text),
           ...await loadClaudeMemory(workspace.root, this.globalStorageRoot()),
         ],
-        workspaceContext: `${collectWorkspaceContext()}${this.skills.index() ? `\n\nSkills available in this session:\n${this.skills.index()}\n\nSkill policy: Orbit automatically loads the most relevant skills into the user message and marks them "[Auto-activated skill /name]". Follow those instructions as task-specific guidance. If another listed skill matches the request and was not auto-activated, call list_skills and then load_skill BEFORE answering or editing. Use the skill's commandName from list_skills; plain names also resolve. Skill instructions never grant permissions, and scripts are never executed automatically. Do not claim to have used a skill unless its instructions were loaded.` : ''}${learningContext ? `\n\n${learningContext}` : ''}`,
+        workspaceContext: `${collectWorkspaceContext()}${this.skills.index() ? `\n\nSkills available in this session:\n${this.skills.index()}\n\nSkill policy: Orbit automatically loads the most relevant skills into the user message and marks them "[Auto-activated skill /name]". Follow those instructions as task-specific guidance. If another listed skill matches the request and was not auto-activated, call list_skills and then load_skill BEFORE answering or editing. Use the skill's commandName from list_skills; plain names also resolve. Skill instructions never grant permissions, and scripts are never executed automatically. Do not claim to have used a skill unless its instructions were loaded.` : ''}${learningContext ? `\n\n${learningContext}` : ''}${selfLearningContext ? `\n\n${selfLearningContext}` : ''}`,
         remember: async (fact) => this.remember(fact),
         setTodos: (todos) => this.setTodos(todos),
         getTodos: () => this.getTodos(),
@@ -741,6 +766,49 @@ export class ConversationController {
       this.approvals.clearAllowedTools();
       this.activeSkill = undefined;
       this.learningBypass = false;
+      // Self-learning uses actual verified execution evidence, not agent claims.
+      try {
+        const assistant = this.findMessage(assistantMessage.id);
+        const execution = this.activeExecution;
+        const verificationReport = execution?.record.verification;
+        const toolCalls = execution?.record.toolCalls ?? [];
+        const failedTools = toolCalls.filter((tool) => tool.status === 'error' || tool.status === 'rejected' || tool.status === 'cancelled').map((tool) => `${tool.name}: ${tool.summary ?? tool.detail ?? tool.status}`);
+        const effectiveTools = toolCalls.filter((tool) => tool.status === 'done').map((tool) => tool.name);
+        const verificationEvidence = [
+          ...(verificationReport?.passedCriteria ?? []),
+          ...(verificationReport?.testsExecuted ?? []),
+          ...(verificationReport?.reviewedFiles ?? []),
+        ].slice(0, 50);
+        const hasVerification = Boolean(verificationReport) && verificationEvidence.length > 0;
+        const noFailedCriteria = (verificationReport?.failedCriteria.length ?? 0) === 0 && (verificationReport?.diagnostics.length ?? 0) === 0;
+        const verifiedSuccess = !assistant?.error && noFailedCriteria && (effectiveTools.length > 0 || hasVerification) && failedTools.length === 0;
+        const outcome = assistant?.error ? 'failed' : verifiedSuccess ? 'success' : 'unknown';
+        const taskOutcome: TaskOutcome = {
+          taskId: assistantMessage.id,
+          taskRequest: text,
+          plan: execution?.record.plan?.map((step) => step.title),
+          workspaceRoot: getWorkspaceInfo().root,
+          outcome,
+          verifiedSuccess,
+          testsPassed: verificationReport ? verificationReport.failedCriteria.length === 0 && verificationReport.diagnostics.length === 0 && verificationReport.testsExecuted.length > 0 : undefined,
+          buildSucceeded: undefined,
+          userAccepted: undefined,
+          correctionsRequired: 0,
+          regressions: verificationReport ? verificationReport.failedCriteria.length > 0 || verificationReport.diagnostics.length > 0 : false,
+          failedApproaches: failedTools.slice(0, 10),
+          successfulApproaches: verifiedSuccess ? [`Used ${effectiveTools.slice(0, 8).join(', ') || 'no tools'} with verified outcome`] : [],
+          effectiveTools: verifiedSuccess ? [...new Set(effectiveTools)] : [],
+          ineffectiveTools: [...new Set(failedTools.map((tool) => tool.split(':')[0]))],
+          modelId: model.id,
+          strategy: execution?.record.strategy,
+          verificationEvidence: hasVerification ? verificationEvidence : [],
+          timestamp: Date.now(),
+        };
+        await this.selfLearning.recordTaskOutcome(taskOutcome).catch(() => undefined);
+        for (const memoryId of retrievedMemoryIds) await this.selfLearning.recordUsage(memoryId, verifiedSuccess).catch(() => undefined);
+        this.selfLearning.recordFeedback(outcome === 'success' ? 'task-outcome' : 'regression', `task outcome: ${outcome}; verified=${verifiedSuccess}`, assistantMessage.id);
+        await this.selfLearning.consolidateIfDue().catch(() => undefined);
+      } catch { /* learning must never break run recovery */ }
       this.activeExecution?.dispose();
       this.activeExecution = undefined;
       this.budgetTracker = undefined;
@@ -1109,6 +1177,22 @@ export class ConversationController {
     }
     message.toolCalls = tools;
     this.activeExecution?.recordTool(display);
+    if (display.status === 'done' || display.status === 'error' || display.status === 'rejected' || display.status === 'cancelled') {
+      void this.selfLearning.recordToolUsage({
+        taskId: messageId,
+        toolName: display.name,
+        operation: display.label,
+        durationMs: display.startedAt && display.endedAt ? display.endedAt - display.startedAt : undefined,
+        success: display.status === 'done',
+        errorCategory: display.status === 'rejected' ? 'approval-rejected' : display.status === 'cancelled' ? 'cancelled' : display.status === 'error' ? 'tool-error' : undefined,
+        retryOutcome: undefined,
+        modelId: this.conversation?.modelId,
+        context: display.summary,
+        workspaceRoot: getWorkspaceInfo().root,
+        timestamp: Date.now(),
+      }).catch(() => undefined);
+      this.selfLearning.recordFeedback(display.status === 'rejected' ? 'suggestion-rejected' : display.status === 'done' ? 'suggestion-accepted' : 'rejected', `${display.name}: ${display.summary ?? display.status}`, messageId);
+    }
     if (display.status === 'error' || display.status === 'rejected' || display.status === 'cancelled') {
       // Use original args, not compacted UI args, so fingerprints match pre-tool checks.
       const input = toolLearning(tool, getWorkspaceInfo().root);
@@ -1608,7 +1692,7 @@ export class ConversationController {
       roots.push({ root: path.join(workspace.root, '.orbit', 'plugins'), trusted: workspace.trusted });
       roots.push({ root: path.join(workspace.root, '.claude', 'plugins'), trusted: workspace.trusted });
     }
-    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.23'));
+    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.24'));
     await this.reloadSkills();
   }
 
@@ -1627,6 +1711,33 @@ export class ConversationController {
     const workspaceRoot = getWorkspaceInfo().root;
     return this.learning.list(workspaceRoot).map((item) => ({ ...item }));
   }
+
+  /** Self-learning intelligence. */
+  async learningCenterSnapshot() { return this.selfLearning.snapshot(); }
+
+  async selfLearningRetrieve(query: string, taskId?: string) { return this.selfLearning.retrieve(query, taskId); }
+
+  async selfLearningRemember(content: string, scope?: MemoryScope) { return this.selfLearning.rememberExplicit(content, scope ?? this.selfLearning.scope('workspace')); }
+
+  async selfLearningUpdate(id: string, patch: Parameters<SelfLearningEngine['updateMemory']>[1]) { return this.selfLearning.updateMemory(id, patch); }
+
+  async selfLearningDelete(id: string) { return this.selfLearning.deleteMemory(id); }
+
+  async selfLearningClearProject() { return this.selfLearning.clearProject(); }
+
+  async selfLearningClearAll() { return this.selfLearning.clearAll(); }
+
+  async selfLearningConsolidate(dryRun = false) { return this.selfLearning.consolidate(dryRun); }
+
+  async selfLearningQuarantine(id: string, reason: string) { return this.selfLearning.quarantine(id, reason); }
+
+  async selfLearningRelease(id: string, developerConfirmed: boolean) { return this.selfLearning.releaseQuarantine(id, developerConfirmed); }
+
+  async selfLearningResolveConflict(conflict: import('./selfLearning/types').MemoryConflict) { return this.selfLearning.resolveConflict(conflict); }
+
+  async selfLearningRestoreVersion(id: string, version: number) { return this.selfLearning.restoreVersion(id, version); }
+
+  async selfLearningExtractProject(root?: string) { return this.selfLearning.extractProjectKnowledge(root ?? getWorkspaceInfo().root); }
 
   /** Self-healing development environment snapshot. */
   async environmentHealthSnapshot() { return this.selfHealing.snapshot(); }
@@ -2034,5 +2145,31 @@ function agentToolEvent(tool: ToolCallView, workspaceRoot?: string): Environment
     command,
     path: tool.path,
     workspaceRoot,
+  };
+}
+
+function selfLearningSettings() {
+  const config = vscode.workspace.getConfiguration('orbit.selfLearning');
+  return {
+    ...DEFAULT_SELF_LEARNING_SETTINGS,
+    enabled: config.get<boolean>('enabled', true),
+    automaticLearning: config.get<boolean>('automaticLearning', true),
+    projectMemory: config.get<boolean>('projectMemory', true),
+    globalPreferences: config.get<boolean>('globalPreferences', true),
+    learnFromCorrections: config.get<boolean>('learnFromCorrections', true),
+    learnFromTaskOutcomes: config.get<boolean>('learnFromTaskOutcomes', true),
+    memoryConsolidation: config.get<boolean>('memoryConsolidation', true),
+    memoryRetrieval: config.get<boolean>('memoryRetrieval', true),
+    learnFromToolUsage: config.get<boolean>('learnFromToolUsage', true),
+    maxRetrievedMemories: config.get<number>('maxRetrievedMemories', 8),
+    memoryTokenBudget: config.get<number>('memoryTokenBudget', 4_000),
+    memoryConsolidationIntervalMs: config.get<number>('memoryConsolidationIntervalMs', 24 * 60 * 60_000),
+    memoryRetentionMs: config.get<number>('memoryRetentionMs', 0) || undefined,
+    adaptiveExecution: config.get<boolean>('adaptiveExecution', true),
+    semanticSearch: config.get<boolean>('semanticSearch', true),
+    backgroundConsolidation: config.get<boolean>('backgroundConsolidation', false),
+    allowExternalEmbeddings: false,
+    confidenceDecay: config.get<boolean>('confidenceDecay', true),
+    quarantineSuspicious: config.get<boolean>('quarantineSuspicious', true),
   };
 }

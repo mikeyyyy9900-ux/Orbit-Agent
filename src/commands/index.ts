@@ -69,6 +69,16 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     await controller.clearEnvironmentHealth();
   });
 
+  register('orbit.openLearningCenter', async () => {
+    await vscode.commands.executeCommand('orbit.learningCenter.focus');
+  });
+
+  register('orbit.clearSelfLearning', async () => {
+    const choice = await vscode.window.showWarningMessage('Clear ALL self-learning data? This cannot be undone.', { modal: true }, 'Clear learning data');
+    if (choice !== 'Clear learning data') return;
+    await controller.selfLearningClearAll();
+  });
+
   register('orbit.clearConversation', async () => {
     const choice = await vscode.window.showWarningMessage(
       'Clear all Orbit Agent conversation history? Provider and model configuration will be kept.',

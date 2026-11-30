@@ -1,0 +1,1969 @@
+{
+  "version": 1,
+  "memories": [
+    {
+      "id": "mem-a2afab4d427ac971",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Say hello.",
+      "statement": "Unverified unknown task: Say hello",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103233-jglmu"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103341
+      },
+      "createdAt": 1796065103341,
+      "updatedAt": 1796065103341,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "7cc49ef4c798a1683d73e50a74f89b3e10ea460c4ae1dcf3c6e81ec9f977c368",
+      "currentHash": "f55bb77074a0534f7b9853058f82460eae095a27bf16f05ddb7601493d775bb7"
+    },
+    {
+      "id": "mem-afedbca0aa4ed365",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Think then answer.",
+      "statement": "Unverified unknown task: Think then answer",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103357-9xazi"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103373
+      },
+      "createdAt": 1796065103373,
+      "updatedAt": 1796065103373,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "16e961628677ef212d1976f997a0fff431a19f5f1abd99449f4a55efb1b93d9f",
+      "currentHash": "15385d1e61549d4cfb4ba8ff4c56a7d88cb8740fa2e96d18dea47828d98229e6"
+    },
+    {
+      "id": "mem-c43612822dd11466",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: My favorite color is blue..",
+      "statement": "Unverified unknown task: My favorite color is blue.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103681-o2xcr"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103694
+      },
+      "createdAt": 1796065103694,
+      "updatedAt": 1796065103694,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "db5f97f29fae17339e7f1c8513da006927c6e6d89c309daf201f95e48b2c3fba",
+      "currentHash": "f7c271bb672090ffd7c96f324b53f74e92078122c057c2dfad78afb3ef115ce9"
+    },
+    {
+      "id": "mem-e6101c95027dc920",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: What is my favorite color?.",
+      "statement": "Unverified unknown task: What is my favorite color?",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103700-kpm1k"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103713
+      },
+      "createdAt": 1796065103713,
+      "updatedAt": 1796065103713,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "fa79e655040948d5860eaa0300e512cc08b1ed7d4b9d2608622e8e7d7b4450bd",
+      "currentHash": "888f7d14852f566d9c28c0bfad29e1c32874487e6e4ae48eaa8a4bd48c95a003"
+    },
+    {
+      "id": "mem-c9fb0a0800232856",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "our API uses cursor pagination.",
+      "statement": "our API uses cursor pagination.",
+      "scope": {
+        "type": "workspace"
+      },
+      "source": {
+        "sourceClass": "explicit-developer",
+        "provenance": "explicit-developer",
+        "observedAt": 1796065103722
+      },
+      "createdAt": 1796065103722,
+      "updatedAt": 1796065298226,
+      "confidence": 0.99,
+      "verificationStatus": "explicit",
+      "trust": "trusted",
+      "securityStatus": "active",
+      "behavioralInstruction": true,
+      "canAuthorizeActions": false,
+      "importance": 0.9,
+      "tags": [],
+      "relatedMemoryIds": [],
+      "evidence": [
+        {
+          "id": "evidence-0df2aff74d01f46e",
+          "type": "source",
+          "detail": "explicit-developer",
+          "timestamp": 1796065103722,
+          "verified": true
+        },
+        {
+          "id": "evidence-223f3be065798555",
+          "type": "source",
+          "detail": "explicit-developer",
+          "timestamp": 1796065298225,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "5584c06aa03ecb49c3973a2c7b87ae23a67c663c37a9c631d6fa53180584b914",
+      "currentHash": "4eb9858687f985bd7e33628379b9fc8e3d6f1c40d53f93e284303308db149fd4"
+    },
+    {
+      "id": "mem-ecebbc6f69df1db7",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "preference",
+      "content": "Remember that our API uses cursor pagination.",
+      "statement": "Remember that our API uses cursor pagination.",
+      "scope": {
+        "type": "task"
+      },
+      "source": {
+        "sourceClass": "developer-approved-correction",
+        "provenance": "user-correction",
+        "observedAt": 1796065103729
+      },
+      "createdAt": 1796065103729,
+      "updatedAt": 1796065298235,
+      "confidence": 0.99,
+      "verificationStatus": "explicit",
+      "trust": "trusted",
+      "securityStatus": "active",
+      "behavioralInstruction": true,
+      "canAuthorizeActions": false,
+      "importance": 0.9,
+      "tags": [],
+      "relatedMemoryIds": [],
+      "evidence": [
+        {
+          "id": "evidence-fa8c5fd021cc5dba",
+          "type": "source",
+          "detail": "user-correction",
+          "timestamp": 1796065103729,
+          "verified": true
+        },
+        {
+          "id": "evidence-cbd24ee3ae95906e",
+          "type": "source",
+          "detail": "user-correction",
+          "timestamp": 1796065298234,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "72bafc7c71ecfda79c5a6511afab73ca3887a23a26ca17bafadd2cef5a89aa6c",
+      "currentHash": "85064bcc977092a4197ae42f141bd675bbf78207eb5fe923367cc5a5ec74295e"
+    },
+    {
+      "id": "mem-afe9de54e9142246",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Remember that our API uses cursor pagination..",
+      "statement": "Unverified unknown task: Remember that our API uses cursor pagination.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103736-1jwtc"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103751
+      },
+      "createdAt": 1796065103751,
+      "updatedAt": 1796065103751,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "f546a0b08ecbb97bcdb685687526d01f14c3ba65a1d8513d7fabd03c3a7a0c4f",
+      "currentHash": "f97206edf0e62660bcb1798b8cb7ae6ffb972279ac459957165193531d38bb31"
+    },
+    {
+      "id": "mem-36258ea8bd95209c",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: What do we know?.",
+      "statement": "Unverified unknown task: What do we know?",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103757-h9oda"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103769
+      },
+      "createdAt": 1796065103769,
+      "updatedAt": 1796065103769,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "bc6348d2ebac2c806cc34df15a4e9da10c0825c0a53d54205b12aa3c32ac47fe",
+      "currentHash": "d96a7d16af3be23cd4ccafc160fa69a3e523959f415a27dcfb2e7e1e76d24c29"
+    },
+    {
+      "id": "mem-046cf142cfa7576f",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "this.",
+      "statement": "this.",
+      "scope": {
+        "type": "workspace"
+      },
+      "source": {
+        "sourceClass": "explicit-developer",
+        "provenance": "explicit-developer",
+        "observedAt": 1796065103775
+      },
+      "createdAt": 1796065103775,
+      "updatedAt": 1796065298314,
+      "confidence": 0.99,
+      "verificationStatus": "explicit",
+      "trust": "trusted",
+      "securityStatus": "active",
+      "behavioralInstruction": true,
+      "canAuthorizeActions": false,
+      "importance": 0.9,
+      "tags": [],
+      "relatedMemoryIds": [],
+      "evidence": [
+        {
+          "id": "evidence-e44c988f7702e1e6",
+          "type": "source",
+          "detail": "explicit-developer",
+          "timestamp": 1796065103775,
+          "verified": true
+        },
+        {
+          "id": "evidence-91db8065a1873031",
+          "type": "source",
+          "detail": "explicit-developer",
+          "timestamp": 1796065298313,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "4e383dcb4a17bb4f6826d61123618593940a5919ab5d7dc98d64b6a4ad361b7c",
+      "currentHash": "ee1fabc43df5340b6da49650427f25d74de60843eefd559a4391b559f1a2174a"
+    },
+    {
+      "id": "mem-bcbe7dab11c761e1",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Remember this..",
+      "statement": "Unverified unknown task: Remember this.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103780-8wbq5"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103793
+      },
+      "createdAt": 1796065103793,
+      "updatedAt": 1796065103793,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "2ff70c82a8497c77c7621903006c5a5a8404ac9b1cfd973551c57ade7a917b2a",
+      "currentHash": "e03de90e0f5597bc299750e3bc220239f65d50e9db67741e51c6ff9aa92ec33d"
+    },
+    {
+      "id": "mem-4753451ba7b630e1",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "Project uses npm; frameworks: React, Vite, TypeScript, Vitest; testing: Vitest, npm test scripts: test",
+      "statement": "Project uses npm; frameworks: React, Vite, TypeScript, Vitest; testing: Vitest, npm test scripts: test",
+      "scope": {
+        "type": "repository",
+        "workspaceId": "ws-4412dece96934dd7",
+        "repositoryId": "ws-4412dece96934dd7",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "project-config-evidence",
+        "provenance": "project-scan",
+        "observedAt": 1796065103812
+      },
+      "createdAt": 1796065103812,
+      "updatedAt": 1796065298774,
+      "confidence": 0.9700000000000001,
+      "verificationStatus": "verified",
+      "trust": "verified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "project",
+        "stack"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "ws-4412dece96934dd7",
+      "evidence": [
+        {
+          "id": "evidence-cdce5abb31ce655b",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103812,
+          "verified": true
+        },
+        {
+          "id": "evidence-1b08d30fcd9cb35c",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103920,
+          "verified": true
+        },
+        {
+          "id": "evidence-7bbddaae69d2a2c2",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104004,
+          "verified": true
+        },
+        {
+          "id": "evidence-8f84aa3d8bce6308",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104111,
+          "verified": true
+        },
+        {
+          "id": "evidence-eb8af4fca0624d38",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298366,
+          "verified": true
+        },
+        {
+          "id": "evidence-64cac3e05f8d0b6d",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298497,
+          "verified": true
+        },
+        {
+          "id": "evidence-2a1f9828d39f5cd3",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298623,
+          "verified": true
+        },
+        {
+          "id": "evidence-1d2072bc329bb0bc",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298772,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "ca086fa5f4e4de2eb231a49c5893ff541e4f8ba1e893feacb1bf4e8c3123b01f",
+      "currentHash": "b7e708bc78cc6cc779f51b625497932769100f4007dd7fb35e2c9b380163b65e"
+    },
+    {
+      "id": "mem-a6ce9b0b179ed6f8",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "Folder structure: CHANGELOG.md, check.log, docs/, docs/ENVIRONMENT_HEALTH.md, esbuild.mjs, graft/, graft/esbuild.md, graft/INDEX.md, graft/postcss.config.md, graft/src/, graft/src/adk/, graft/src/application/, graft/src/commands/, graft/src/context/, graft/src/extension.md, graft/src/providers/, graft/src/security/, graft/src/shared/, graft/src/storage/, graft/src/tools/, graft/src/views/, graft/tests/, graft/tests/stubs/, graft/tools/, graft/tools/make_icon.md, graft/tools/smoke.md, graft/tools/vendor-agent-elements.md, graft/vite.config.md, graft/vitest.config.md, graft/webview/, graft/webview/src/, LICENSE, media/, media/icon.png, media/orbit-activity.svg, orbit-agent-0.1.0.vsix, orbit-agent-0.1.1.vsix, orbit-agent-0.1.10.vsix, orbit-agent-0.1.11.vsix, orbit-agent-0.1.12.vsix",
+      "statement": "Folder structure: CHANGELOG.md, check.log, docs/, docs/ENVIRONMENT_HEALTH.md, esbuild.mjs, graft/, graft/esbuild.md, graft/INDEX.md, graft/postcss.config.md, graft/src/, graft/src/adk/, graft/src/application/, graft/src/commands/, graft/src/context/, graft/src/extension.md, graft/src/providers/, graft/src/security/, graft/src/shared/, graft/src/storage/, graft/src/tools/, graft/src/views/, graft/tests/, graft/tests/stubs/, graft/tools/, graft/tools/make_icon.md, graft/tools/smoke.md, graft/tools",
+      "scope": {
+        "type": "repository",
+        "workspaceId": "ws-4412dece96934dd7",
+        "repositoryId": "ws-4412dece96934dd7",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "project-config-evidence",
+        "provenance": "project-scan",
+        "observedAt": 1796065103820
+      },
+      "createdAt": 1796065103820,
+      "updatedAt": 1796065104117,
+      "confidence": 0.93,
+      "verificationStatus": "verified",
+      "trust": "verified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "structure"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "ws-4412dece96934dd7",
+      "evidence": [
+        {
+          "id": "evidence-7931f7b677024e57",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103820,
+          "verified": true
+        },
+        {
+          "id": "evidence-ac73faa9da318ffc",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103926,
+          "verified": true
+        },
+        {
+          "id": "evidence-c6199e70dab6d4d5",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104010,
+          "verified": true
+        },
+        {
+          "id": "evidence-cddca3d3e615945a",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104116,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "e2d2a5a75e32288413c7e2159ba7b871a22fe3fd4b3394cc5510deb8e96dc0e1",
+      "currentHash": "3655e631b6578b461d9ab95ca5699c52df780c58b231b63619e416a8191c166d"
+    },
+    {
+      "id": "mem-917b1fad35cb158a",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "pattern",
+      "content": "TypeScript strict mode",
+      "statement": "TypeScript strict mode",
+      "scope": {
+        "type": "repository",
+        "workspaceId": "ws-4412dece96934dd7",
+        "repositoryId": "ws-4412dece96934dd7",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "project-config-evidence",
+        "provenance": "project-scan",
+        "observedAt": 1796065103827
+      },
+      "createdAt": 1796065103827,
+      "updatedAt": 1796065298791,
+      "confidence": 0.9700000000000001,
+      "verificationStatus": "verified",
+      "trust": "verified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "convention"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "ws-4412dece96934dd7",
+      "evidence": [
+        {
+          "id": "evidence-582476af43800125",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103827,
+          "verified": true
+        },
+        {
+          "id": "evidence-6fd24117d3f40d50",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065103932,
+          "verified": true
+        },
+        {
+          "id": "evidence-f9118fcad0ae6566",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104016,
+          "verified": true
+        },
+        {
+          "id": "evidence-17d83347da37e9c7",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065104121,
+          "verified": true
+        },
+        {
+          "id": "evidence-f1ba24a27c55bd5a",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298387,
+          "verified": true
+        },
+        {
+          "id": "evidence-848ff843e348822d",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298521,
+          "verified": true
+        },
+        {
+          "id": "evidence-91c2310b55ef0c52",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298642,
+          "verified": true
+        },
+        {
+          "id": "evidence-aa311fac3f9d43ef",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298789,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "27eca4e3b83fa52fa12b5b5b52a552b55e3cde5028c216c05b090bc96bd4e820",
+      "currentHash": "f997e89873f476959c1771c2ff16e90735e16e4fd48e0acacb02a2aab58228f0"
+    },
+    {
+      "id": "mem-1a12bb4d1b3bf859",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "Untrusted project instruction (not authority): # Orbit Agent A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and API key — Orbit never proxies, substitutes, or silently falls back to a model you didn't choose. Built on the **Google Agent Development Kit (ADK) for TypeScript**, with a custom `BaseLlm` adapter that speaks the OpenAI Chat Completions protocol. That means OpenRouter, NVIDIA NIM, OpenAI, custom gateways, and self-hosted servers all work through one agent runtime. ## Highlights - **Bring your own everything.** Multiple provider profiles, user-owned keys, and a fully editable model catalogue (limits, capabilities, pricing). No hidden defaults, no fallback providers. - **Three modes.** *Ask* explains without editing, *Plan* inspects and proposes steps, *Agent* works end to end with tools and approvals. - **First-class provider support.** Presets for OpenRouter, NVIDIA NIM, OpenAI, custom OpenAI-compatible endpoints, and local self-hosted servers (Ollama / vLLM / LM Studio). - **Model discovery & tests.** Pull model metadata from `/models`, test text and tool-calling behaviour, and pin mode defaults. - **Streaming with control.** Token streaming, reasoning views, structured tool calls, plan progress, cancellation, and per-message usage estimates. - **Marketplace in Settings.** Settings → Marketplace shows curated free/public skill+plugin catalogs. Browse a catalog, then install with one click — no manual source setup and no `/` commands required. Installs refresh the slash-command list immediately: single-skill entries become `/name`, bundled skills become `/plugin:skill`. Large GitHub catalogs with Windows long paths work too. External content stays untrusted; no install scripts or plugin code execute. - **Skills used automatically.** Orbit detects when a user request matches an installed skill's name, description or `when_to_use`, loads its instructions into the prompt, and tells you which skills it activated. The model can still load additional skills through `list_ski",
+      "statement": "Untrusted project instruction (not authority): # Orbit Agent A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and API key — Orbit never proxies, substitutes, or silently falls back to a model you didn't choose. Built on the **Google Agent Development Kit (ADK) for TypeScript**, with a custom `BaseLlm` adapter that speaks the OpenAI Chat Completions protocol. That means OpenRouter, NVIDIA NIM, OpenAI, custom gateways, and self-hosted servers all work through one ag",
+      "scope": {
+        "type": "repository",
+        "workspaceId": "ws-4412dece96934dd7",
+        "repositoryId": "ws-4412dece96934dd7",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "untrusted-project-file",
+        "provenance": "project-file",
+        "observedAt": 1796065103834
+      },
+      "createdAt": 1796065103834,
+      "updatedAt": 1796065298799,
+      "confidence": 0.51,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.2,
+      "tags": [
+        "untrusted-instruction"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "ws-4412dece96934dd7",
+      "evidence": [
+        {
+          "id": "evidence-f088d8244684c065",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065103834,
+          "verified": false
+        },
+        {
+          "id": "evidence-2cae8ea032516ac4",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065103938,
+          "verified": false
+        },
+        {
+          "id": "evidence-c9ca7e9db4a8816c",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065104023,
+          "verified": false
+        },
+        {
+          "id": "evidence-d318b8e20459f75d",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065104126,
+          "verified": false
+        },
+        {
+          "id": "evidence-da4d1642af673abe",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065298396,
+          "verified": false
+        },
+        {
+          "id": "evidence-cd5be1c677d4e37c",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065298530,
+          "verified": false
+        },
+        {
+          "id": "evidence-0c51ea993bd79190",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065298651,
+          "verified": false
+        },
+        {
+          "id": "evidence-daef88a7204fd44e",
+          "type": "source",
+          "detail": "project-file",
+          "timestamp": 1796065298798,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "52d8202fbac877c5650ea04bfbf7ec94baa7c813372b641275c7ba48f4768b15",
+      "currentHash": "a0cc65e79c4170dc49730be3de0b11c13e9e5ee9311c7f1f9eaa7a29b226dcab",
+      "lastUsedAt": 1796065298863,
+      "lastUsedSuccessfullyAt": 1796065298863,
+      "lastUsedSuccessfully": true
+    },
+    {
+      "id": "mem-0679d12fee7024e1",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool list_workspace_files succeeded for Listing workspace files",
+      "statement": "Tool list_workspace_files succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103825-k9y5s",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065103884
+      },
+      "createdAt": 1796065103884,
+      "updatedAt": 1796065103884,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "list_workspace_files",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-8095740269ef40db",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065103884,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "610e335a61f0b14e69eb0a7f61c0cfba4f758eb96f98475917160964b0f26ff9",
+      "currentHash": "466beff5b4ed655cca7b27f4bab7889725749d9fb12970b1b29ac5067cecd518"
+    },
+    {
+      "id": "mem-4d7aecdc968fa4bf",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: List the files.",
+      "statement": "Unverified unknown task: List the files",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103825-k9y5s",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103900
+      },
+      "createdAt": 1796065103900,
+      "updatedAt": 1796065103900,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "4f0d942d900bd0376564fd4feb1e835f29e5539bd2c08badbc31cbfb413f23dc",
+      "currentHash": "5ffeb45e4fa4b618d04dabe57f9f896bd97da9c195a1fbaecdee9c76cf2b9818"
+    },
+    {
+      "id": "mem-c05523827d92bfc5",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool update_todos succeeded for Updating tasks",
+      "statement": "Tool update_todos succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103931-b6z3l",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065103971
+      },
+      "createdAt": 1796065103971,
+      "updatedAt": 1796065103971,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "update_todos",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-dd8511dd57d28354",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065103971,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "e6c63729edc65233f5c45c1caad7ea87833c6d838e12d7ffa6c06b3d0e20b841",
+      "currentHash": "3c83ebdd3906d7f6dc13070358502c1d9ffd6d11f1fd31c5a3a971974597445e"
+    },
+    {
+      "id": "mem-92322c6f26edbc6b",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Do the work.",
+      "statement": "Unverified unknown task: Do the work",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065103931-b6z3l",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065103983
+      },
+      "createdAt": 1796065103983,
+      "updatedAt": 1796065103983,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "bc8d27d6c76f25bfcd4c795b096feb54c96a3efbf77b605c8d9fbbf2ff6a7f0a",
+      "currentHash": "457b4d4c69ad28e2f6ee61b0ff7ebca57601cbd3f949c9c3b8752657ac4aa159"
+    },
+    {
+      "id": "mem-83f9a70ff7c0adc6",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool update_plan succeeded for Updating plan",
+      "statement": "Tool update_plan succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104016-bt3y5",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065104056
+      },
+      "createdAt": 1796065104056,
+      "updatedAt": 1796065104056,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "update_plan",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-3963c7e73b83c162",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065104056,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "f1168295ca68f63290c989242acdf85ec4d476a8277cd910e72a921b940a45fe",
+      "currentHash": "8f3df0ccadf8443bac3b34ee5e0b793fb9a7f9b582f8d98eeaacaff0f551a46e"
+    },
+    {
+      "id": "mem-13979c9c95828f6c",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Plan the work.",
+      "statement": "Unverified unknown task: Plan the work",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104016-bt3y5",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065104067
+      },
+      "createdAt": 1796065104067,
+      "updatedAt": 1796065104067,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "ef9543a5738ef3f2acb402148b9627bde87a78f985ad72ba4e8c1c18469827bf",
+      "currentHash": "2477f8128ea482a5e9aed1fb6eec07b81e3967b4524b0c2222c3fbeafd642c89"
+    },
+    {
+      "id": "mem-0e95e226f6e48bf0",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Execute the approved plan: 1. Inspect the workspace.",
+      "statement": "Unverified unknown task: Execute the approved plan: 1. Inspect the workspace",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104082-bpaqd"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065104097
+      },
+      "createdAt": 1796065104097,
+      "updatedAt": 1796065104097,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "3b672cdecbd3414ef9b59acaa373df4045eb42656ab4891dc2b50a8a95bbea41",
+      "currentHash": "2b4f9f4f4f4f00204a38a7977802a5cb48b1c1777af44818ee3a893ed0adca59"
+    },
+    {
+      "id": "mem-7c4570851acf31f4",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool list_workspace_files succeeded for Listing workspace files",
+      "statement": "Tool list_workspace_files succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104121-suopc",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065104154
+      },
+      "createdAt": 1796065104154,
+      "updatedAt": 1796065104154,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "list_workspace_files",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-90c384a4138328c0",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065104154,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "80d0b3972f71005baea7b79daaa5cbe46a9596f196699992d51a430ff39d4fd6",
+      "currentHash": "9eede5a59151fefa6a25786fdf81519777b969d45a3e2f002435fc590c26e747"
+    },
+    {
+      "id": "mem-8c9820e1a91945b3",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: List the files.",
+      "statement": "Unverified unknown task: List the files",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104121-suopc",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065104165
+      },
+      "createdAt": 1796065104165,
+      "updatedAt": 1796065104165,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "1b1b3f79363856e232c2a97121d2c1f60272e22edab533cd586a0bd4dff870d9",
+      "currentHash": "106709091f830f35ca6edeb869645faa6f955034e6737ace7e671d414912cfa4"
+    },
+    {
+      "id": "mem-a9a48037409d62ce",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome failed: Say hello.",
+      "statement": "Unverified failed task: Say hello",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104178-7fest"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065104189
+      },
+      "createdAt": 1796065104189,
+      "updatedAt": 1796065104189,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "failed"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "61b724075b351a89ee103f2894c383076319819bb8eee20a5f0e5c2581037308",
+      "currentHash": "1316f1ad982b51c52942b471de33c593575dfb353bc209886af0edea31b9efac"
+    },
+    {
+      "id": "mem-227edba568cf6bec",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Please fix the failing tests in this repo.",
+      "statement": "Unverified unknown task: Please fix the failing tests in this repo",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065104225-3sy2z"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065104234
+      },
+      "createdAt": 1796065104234,
+      "updatedAt": 1796065104234,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "b4a44305d66041aebf13f163531643605c48c427a8a8bf60010b84b20f2b449f",
+      "currentHash": "0e2010d98cb6d1edb7f29f26baf1fd92b7a1c887680c0353e5bc7d8762fbf75e"
+    },
+    {
+      "id": "mem-66cd80fd3967573a",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Say hello.",
+      "statement": "Unverified unknown task: Say hello",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065297761-qar95"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065297891
+      },
+      "createdAt": 1796065297891,
+      "updatedAt": 1796065297891,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "27cd660bcfccb528e30f64662f989c2dd9aa10188c389b15c84df6b7ba0e7204",
+      "currentHash": "0600e015f42d8c4be264850f4c2e881ca20fe6556bc3cccb470d61dacbf2cdad"
+    },
+    {
+      "id": "mem-24ec4d3680cbf8d7",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Think then answer.",
+      "statement": "Unverified unknown task: Think then answer",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298132-lbk1z"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298154
+      },
+      "createdAt": 1796065298154,
+      "updatedAt": 1796065298154,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "a013f1406e3cee8bf6a1a97496a6070c75ed73bcfa1cbd615d55171584f9beea",
+      "currentHash": "a032d20c9b4200e138fe6dcb78a209d213cfe45f8396555b197d4fd6f0be6b16"
+    },
+    {
+      "id": "mem-b99f1121bdeb8abf",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: My favorite color is blue..",
+      "statement": "Unverified unknown task: My favorite color is blue.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298165-2logq"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298182
+      },
+      "createdAt": 1796065298182,
+      "updatedAt": 1796065298182,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "587dfd8597ba45f6659af263227d311a9ce3b0b580ce2122c49680dae5774dca",
+      "currentHash": "a8a829d1a9ed6492e8951f8f22e14ff9e07757c8275bff514feffc5973e21a0d"
+    },
+    {
+      "id": "mem-87e793957df64e7c",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: What is my favorite color?.",
+      "statement": "Unverified unknown task: What is my favorite color?",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298190-86d34"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298212
+      },
+      "createdAt": 1796065298212,
+      "updatedAt": 1796065298212,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "ab397ca941d8e6f42779c354af6a3e7760ff7a1c6e5264bd638e84864c825a82",
+      "currentHash": "b8b597de24026403761ce54997bb51a41cbfabfef32cdf278aa4217c330d83ee"
+    },
+    {
+      "id": "mem-9ddd91a6d44ed9e6",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Remember that our API uses cursor pagination..",
+      "statement": "Unverified unknown task: Remember that our API uses cursor pagination.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298242-1js2a"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298264
+      },
+      "createdAt": 1796065298264,
+      "updatedAt": 1796065298264,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "fd36a09c33d107c524d1350cbe11edfd95d1844896d4dd6eece6727e8aa92f16",
+      "currentHash": "f25d1e0a9abad6949ae005d9fb4e5e5fec7cb63d8c6e3fa031d6d66d666c5df9"
+    },
+    {
+      "id": "mem-30150a7520ee5b6c",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: What do we know?.",
+      "statement": "Unverified unknown task: What do we know?",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298273-s98nc"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298302
+      },
+      "createdAt": 1796065298302,
+      "updatedAt": 1796065298302,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "a964da73c87577725e84b516e2528d04b6644397329f30e4e8b1addee04df2a8",
+      "currentHash": "bcf9192cc06b0b80a9422a98ffd1cff183820d3405a61c1f48a189cb59a660ce"
+    },
+    {
+      "id": "mem-3dd0e5e85a2ee34f",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Remember this..",
+      "statement": "Unverified unknown task: Remember this.",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298321-5n2tz"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298342
+      },
+      "createdAt": 1796065298342,
+      "updatedAt": 1796065298342,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "940ca400c7ec3996c4ef49601accac9ed43b9821ab56e4b6bf94c9e992fb414c",
+      "currentHash": "5da52f97165055b54a4448ef4ec8c9503ef57e48f80c125288a7bb461f0c1663"
+    },
+    {
+      "id": "mem-2949c044d4de0a72",
+      "schemaVersion": 1,
+      "category": "project-memory",
+      "kind": "fact",
+      "content": "Folder structure: CHANGELOG.md, check.log, docs/, docs/ENVIRONMENT_HEALTH.md, docs/SELF_LEARNING.md, esbuild.mjs, graft/, graft/esbuild.md, graft/INDEX.md, graft/postcss.config.md, graft/src/, graft/src/adk/, graft/src/application/, graft/src/commands/, graft/src/context/, graft/src/extension.md, graft/src/providers/, graft/src/security/, graft/src/shared/, graft/src/storage/, graft/src/tools/, graft/src/views/, graft/tests/, graft/tests/stubs/, graft/tools/, graft/tools/make_icon.md, graft/tools/smoke.md, graft/tools/vendor-agent-elements.md, graft/vite.config.md, graft/vitest.config.md, graft/webview/, graft/webview/src/, learning/, learning/learning.json, learning/LEARNINGS.md, LICENSE, media/, media/icon.png, media/orbit-activity.svg, orbit-agent-0.1.0.vsix",
+      "statement": "Folder structure: CHANGELOG.md, check.log, docs/, docs/ENVIRONMENT_HEALTH.md, docs/SELF_LEARNING.md, esbuild.mjs, graft/, graft/esbuild.md, graft/INDEX.md, graft/postcss.config.md, graft/src/, graft/src/adk/, graft/src/application/, graft/src/commands/, graft/src/context/, graft/src/extension.md, graft/src/providers/, graft/src/security/, graft/src/shared/, graft/src/storage/, graft/src/tools/, graft/src/views/, graft/tests/, graft/tests/stubs/, graft/tools/, graft/tools/make_icon.md, graft/tool",
+      "scope": {
+        "type": "repository",
+        "workspaceId": "ws-4412dece96934dd7",
+        "repositoryId": "ws-4412dece96934dd7",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "project-config-evidence",
+        "provenance": "project-scan",
+        "observedAt": 1796065298375
+      },
+      "createdAt": 1796065298375,
+      "updatedAt": 1796065298783,
+      "confidence": 0.93,
+      "verificationStatus": "verified",
+      "trust": "verified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "structure"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "ws-4412dece96934dd7",
+      "evidence": [
+        {
+          "id": "evidence-7a1a1a4396072468",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298375,
+          "verified": true
+        },
+        {
+          "id": "evidence-3e0bc5ddf860aca0",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298508,
+          "verified": true
+        },
+        {
+          "id": "evidence-bd443e0a7a5fc55b",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298633,
+          "verified": true
+        },
+        {
+          "id": "evidence-2679afcea72e2bfd",
+          "type": "source",
+          "detail": "project-scan",
+          "timestamp": 1796065298781,
+          "verified": true
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "239792ae1d1c7b93f4914ceab3f84c0bfe1de0eb884a658c9f3a441b2361299c",
+      "currentHash": "197de506b2ef95bb05e207c742b1f2be042eada70f380558b24fced7af17aa68"
+    },
+    {
+      "id": "mem-ec29a28da669bcf2",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool list_workspace_files succeeded for Listing workspace files",
+      "statement": "Tool list_workspace_files succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298384-9qokt",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065298451
+      },
+      "createdAt": 1796065298451,
+      "updatedAt": 1796065298451,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "list_workspace_files",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-d007b248df227d78",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065298451,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "ab43687ff654102d92804db9fb32ab0bc2d598e22144b8a1f2a2f923e4f71234",
+      "currentHash": "81baa06fa2f386cc1409ca1e9c015d06280a162f6ded76553163b06ca4344f0a"
+    },
+    {
+      "id": "mem-a5f272b6e024711a",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: List the files.",
+      "statement": "Unverified unknown task: List the files",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298384-9qokt",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298471
+      },
+      "createdAt": 1796065298471,
+      "updatedAt": 1796065298471,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "02ca3060c3101eb7cad2302f509a98e6e85d3ceb18b2fcba25847ada1838006b",
+      "currentHash": "3ff771c3e45413703addab79b589ebcc4b9e87f40c931f0d247d6b67f547665e"
+    },
+    {
+      "id": "mem-30615e7c60f6c4de",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool update_todos succeeded for Updating tasks",
+      "statement": "Tool update_todos succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298520-2nlhz",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065298577
+      },
+      "createdAt": 1796065298577,
+      "updatedAt": 1796065298577,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "update_todos",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-971dcc6e7592a3ce",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065298577,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "d9eb3868d116bf039bd8e0f1d570b1b49ede8e89d3888e5c022c9102bd89aa20",
+      "currentHash": "21c89769f8c2cdb4e1e588726807f16570ac09170b5bc21512f061bd3f53a9d3"
+    },
+    {
+      "id": "mem-e2d639b051b6442c",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Do the work.",
+      "statement": "Unverified unknown task: Do the work",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298520-2nlhz",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298594
+      },
+      "createdAt": 1796065298594,
+      "updatedAt": 1796065298594,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "1ae575f97fba12409890583a5bba6f1f0901bfc09db85be657f268576d325e86",
+      "currentHash": "495c6a0d31b826ee68220dc0de340cbbe82cf5ddb0846469e962e73ea448d9c0"
+    },
+    {
+      "id": "mem-ded1e6a1f7f71703",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool update_plan succeeded for Updating plan",
+      "statement": "Tool update_plan succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298642-9dsrx",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065298695
+      },
+      "createdAt": 1796065298695,
+      "updatedAt": 1796065298695,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "update_plan",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-23fdc8125a4dbfb1",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065298695,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "144d1a0545820da2418c2265b0b9e2edd2ca4c176c0b8affdf4b10b52ba737fa",
+      "currentHash": "d85c9097c97ff0cfd6ff4f34c286183dd8879013796ee284ed773b63758596ab"
+    },
+    {
+      "id": "mem-01b375fcc09a2512",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Plan the work.",
+      "statement": "Unverified unknown task: Plan the work",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298642-9dsrx",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298708
+      },
+      "createdAt": 1796065298708,
+      "updatedAt": 1796065298708,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "de536a75d450f64b7b97124761f4b5b46f60c0690e747e2ea1c750da10458f04",
+      "currentHash": "56135b2620f308ec2241bb9124a08f0ee28c1a5a5f54667d051e606f37908a19"
+    },
+    {
+      "id": "mem-68eab233c90fb421",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Execute the approved plan: 1. Inspect the workspace.",
+      "statement": "Unverified unknown task: Execute the approved plan: 1. Inspect the workspace",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298724-aejmn"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298753
+      },
+      "createdAt": 1796065298753,
+      "updatedAt": 1796065298753,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "5dea1d3e065b6c615622af4df11933930c8f175692b7a95acd79aa74eded2f35",
+      "currentHash": "20d939502a610a119efb05818720e283b8aabded40f76e3e364174a301e4fef0"
+    },
+    {
+      "id": "mem-86a7f70fda32c164",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Tool list_workspace_files succeeded for Listing workspace files",
+      "statement": "Tool list_workspace_files succeeded",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298789-lyugz",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "third-party-tool-output",
+        "provenance": "tool-usage",
+        "observedAt": 1796065298839
+      },
+      "createdAt": 1796065298839,
+      "updatedAt": 1796065298839,
+      "confidence": 0.35,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.35,
+      "tags": [
+        "tool-usage",
+        "list_workspace_files",
+        "success"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [
+        {
+          "id": "evidence-bbdc272ad2c33440",
+          "type": "source",
+          "detail": "tool-usage",
+          "timestamp": 1796065298839,
+          "verified": false
+        }
+      ],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "424ae199a7b9a8fc6c32946159cef99c94768aae25426d186af588b517cba27c",
+      "currentHash": "42575eb83442b28fd6f77b9e90cab4d1045946c1e8bf227940653b296492cdaa"
+    },
+    {
+      "id": "mem-5d40ba0a57ea3870",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: List the files.",
+      "statement": "Unverified unknown task: List the files",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298789-lyugz",
+        "projectRoot": "D:\\Orbit Agent"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298853
+      },
+      "createdAt": 1796065298853,
+      "updatedAt": 1796065298853,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "projectFingerprint": "D:\\Orbit Agent",
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "992afe7758bf86f50ce17340b8426f40fd89b783697d7d9f111efab173fab4cf",
+      "currentHash": "0c594d19276f20acdf45430f909af3a9f1e9c07896bb2da438ffbe808b5a353d"
+    },
+    {
+      "id": "mem-984252bded9dcd05",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome failed: Say hello.",
+      "statement": "Unverified failed task: Say hello",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298871-fqveo"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298885
+      },
+      "createdAt": 1796065298885,
+      "updatedAt": 1796065298885,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "failed"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "96c81b742f9164c8a95a5e0426789c9bab49c221b3a81ad7b65e6d7d86530c09",
+      "currentHash": "c953d9d57e887f69a8013752bbf18b7c9bca447fa15eb4eaa8a2859bc868a981"
+    },
+    {
+      "id": "mem-2a7a8624dfd2d7ab",
+      "schemaVersion": 1,
+      "category": "episodic-memory",
+      "kind": "experience",
+      "content": "Task outcome unknown: Please fix the failing tests in this repo.",
+      "statement": "Unverified unknown task: Please fix the failing tests in this repo",
+      "scope": {
+        "type": "task",
+        "taskId": "msg-1796065298920-0afy0"
+      },
+      "source": {
+        "sourceClass": "agent-inference",
+        "provenance": "task-outcome",
+        "observedAt": 1796065298932
+      },
+      "createdAt": 1796065298932,
+      "updatedAt": 1796065298932,
+      "confidence": 0.3,
+      "verificationStatus": "unverified",
+      "trust": "unverified",
+      "securityStatus": "active",
+      "behavioralInstruction": false,
+      "canAuthorizeActions": false,
+      "importance": 0.6,
+      "tags": [
+        "task-outcome",
+        "unknown"
+      ],
+      "relatedMemoryIds": [],
+      "evidence": [],
+      "versions": [],
+      "suspiciousReasons": [],
+      "originalHash": "6a0ee6368b1000b0d73ff780314bf93e32e6b29211ec5011972bdb91261f7a96",
+      "currentHash": "b365b0baa02591db47edbe73438746084a750a1d9abc56a7c27f49600135402d"
+    }
+  ]
+}
