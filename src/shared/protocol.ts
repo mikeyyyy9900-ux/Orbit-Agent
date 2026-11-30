@@ -442,6 +442,21 @@ export interface PluginView {
   marketplace?: string;
 }
 
+export interface LearningView {
+  id: string;
+  category: string;
+  tool?: string;
+  code?: string;
+  signature: string;
+  rule: string;
+  severity: 'info' | 'warning' | 'critical';
+  count: number;
+  firstSeen: number;
+  lastSeen: number;
+  workspaceRoot?: string;
+  examples: Array<{ at: number; summary: string }>;
+}
+
 export interface MarketplaceSkillView {
   name: string;
   description?: string;
@@ -600,6 +615,9 @@ export type RpcMethod =
   | 'syncClaudeAiSkills'
   | 'listPlugins'
   | 'reloadPlugins'
+  | 'listLearnings'
+  | 'forgetLearning'
+  | 'clearLearnings'
   | 'listMarketplace'
   | 'previewMarketplace'
   | 'addMarketplace'

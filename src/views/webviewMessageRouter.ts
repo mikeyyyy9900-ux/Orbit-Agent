@@ -338,6 +338,18 @@ export class MessageRouter {
         return this.controller.listPlugins();
       }
 
+      case 'listLearnings':
+        return await this.controller.listLearnings();
+
+      case 'forgetLearning': {
+        const id = requireString(params, 'id');
+        return await this.controller.forgetLearning(id);
+      }
+
+      case 'clearLearnings':
+        await this.controller.clearLearnings();
+        return true;
+
       case 'listMarketplace':
         return await this.controller.listMarketplace();
 
@@ -418,7 +430,7 @@ export class MessageRouter {
 
       case 'clearData': {
         const scope = params.scope;
-        if (scope !== 'conversations' && scope !== 'secrets' && scope !== 'memory' && scope !== 'all') {
+        if (scope !== 'conversations' && scope !== 'secrets' && scope !== 'memory' && scope !== 'learnings' && scope !== 'all') {
           throw new OrbitError('invalid-request', 'Invalid clear scope.');
         }
         if (scope === 'conversations' || scope === 'all') {
@@ -429,6 +441,9 @@ export class MessageRouter {
         }
         if (scope === 'memory' || scope === 'all') {
           await this.controller.clearMemory();
+        }
+        if (scope === 'learnings' || scope === 'all') {
+          await this.controller.clearLearnings();
         }
         await this.controller.refreshState();
         this.bridge.broadcast({
@@ -441,7 +456,9 @@ export class MessageRouter {
                 ? 'Provider credentials removed.'
                 : scope === 'memory'
                   ? 'Project memory cleared.'
-                  : 'Orbit data reset.',
+                  : scope === 'learnings'
+                    ? 'Learned lessons cleared.'
+                    : 'Orbit data reset.',
         });
         return true;
       }

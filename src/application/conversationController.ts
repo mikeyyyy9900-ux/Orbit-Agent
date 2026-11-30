@@ -41,6 +41,9 @@ import { ApprovalService } from './approvalService';
 import { QuestionService } from './questionService';
 import type { ConversationStore } from '../storage/conversationStore';
 import type { MemoryStore } from '../storage/memoryStore';
+import { LearningStore, type LearningInput } from './learning/LearningStore';
+import { abortLearning, toolLearning, userCorrectionLearning, verificationLearning } from './learning/LearningEngine';
+import type { LearningView } from '../shared/protocol';
 import { PathGuard } from '../security/pathGuard';
 import { OrbitAgentRuntime } from '../adk/orbitAgent';
 import { workspaceCodebase } from '../tools/codebaseTools';
@@ -94,6 +97,8 @@ export class ConversationController {
   private readonly skills = new SkillRegistry();
   private readonly plugins = new PluginRegistry();
   private readonly marketplace: MarketplaceRegistry;
+  private readonly learning: LearningStore;
+  private learningBypass = false;
   private readonly skillHooks: SkillHookRunner;
   private activeSkill?: Skill;
   private readonly mcp = new McpManager();
@@ -137,6 +142,7 @@ export class ConversationController {
     );
     this.executions = new ExecutionStore(context.workspaceState);
     this.marketplace = new MarketplaceRegistry(this.globalStorageRoot());
+    this.learning = new LearningStore(context.globalState, path.join(this.globalStorageRoot(), 'learning'));
     this.skillHooks = new SkillHookRunner({
       approvals: this.approvals,
       disableShell: false,
@@ -332,6 +338,9 @@ export class ConversationController {
     // A plain-language "remember X" is treated as an explicit durable memory.
     const rememberMatch = /^\s*(?:please\s+)?(?:remember|don't forget)\s+(?:that\s+)?(.+)$/i.exec(text);
     if (rememberMatch) await this.remember(rememberMatch[1]);
+    this.learningBypass = /\b(retry|try again|do it|go ahead|yes,? do)\b/i.test(text);
+    const correction = userCorrectionLearning(text, getWorkspaceInfo().root);
+    if (correction) this.recordLearning(correction);
     // Claude-style `/skill-name args` expands trusted SKILL.md instructions.
     const workspace = getWorkspaceInfo();
     const expansion = await this.expandSkillCommand(text);
@@ -531,6 +540,7 @@ export class ConversationController {
 
     const pathGuard = new PathGuard(vscode.workspace.workspaceFolders);
     const history = this.buildHistory(new Set([userMessage.id, assistantMessage.id]));
+    const learningContext = this.learning.context(workspace.root);
 
     const auth = await this.configService.getAuth(provider.id);
     if (skillMeta?.context === 'fork' && expansion?.skill) {
@@ -599,12 +609,15 @@ export class ConversationController {
           ...this.listMemory().map((fact) => fact.text),
           ...await loadClaudeMemory(workspace.root, this.globalStorageRoot()),
         ],
-        workspaceContext: `${collectWorkspaceContext()}${this.skills.index() ? `\n\nSkills available in this session:\n${this.skills.index()}\n\nSkill policy: Orbit automatically loads the most relevant skills into the user message and marks them "[Auto-activated skill /name]". Follow those instructions as task-specific guidance. If another listed skill matches the request and was not auto-activated, call list_skills and then load_skill BEFORE answering or editing. Use the skill's commandName from list_skills; plain names also resolve. Skill instructions never grant permissions, and scripts are never executed automatically. Do not claim to have used a skill unless its instructions were loaded.` : ''}`,
+        workspaceContext: `${collectWorkspaceContext()}${this.skills.index() ? `\n\nSkills available in this session:\n${this.skills.index()}\n\nSkill policy: Orbit automatically loads the most relevant skills into the user message and marks them "[Auto-activated skill /name]". Follow those instructions as task-specific guidance. If another listed skill matches the request and was not auto-activated, call list_skills and then load_skill BEFORE answering or editing. Use the skill's commandName from list_skills; plain names also resolve. Skill instructions never grant permissions, and scripts are never executed automatically. Do not claim to have used a skill unless its instructions were loaded.` : ''}${learningContext ? `\n\n${learningContext}` : ''}`,
         remember: async (fact) => this.remember(fact),
         setTodos: (todos) => this.setTodos(todos),
         getTodos: () => this.getTodos(),
         askQuestion: (questions) => this.askQuestion(questions),
         toolPermissions: this.toolPermissions,
+        learningGuard: (toolName, fingerprint) => this.learningBypass
+          ? {}
+          : this.learning.guard(toolName, fingerprint, getWorkspaceInfo().root),
         commandTimeoutMs: budget.maxCommandDurationMs,
         skills: this.skills,
         testing: this.testing,
@@ -690,6 +703,7 @@ export class ConversationController {
         this.setExecutionState('FAILED');
         this.recordModelDiagnostics(model, false, startedAt, new Error(abortReason.message));
       } else if (error instanceof ProviderError && error.category === 'cancelled') {
+        if (this.stopMode !== 'pause') this.recordLearning(abortLearning('cancelled', error.message, workspace.root));
         this.setStatus({ phase: 'idle', label: this.stopMode === 'pause' ? 'Paused' : 'Stopped' });
         if (this.stopMode === 'pause') {
           this.setExecutionState('PAUSED');
@@ -699,6 +713,7 @@ export class ConversationController {
       } else {
         const view = toAgentErrorView(error);
         if (assistant) assistant.error = view;
+        this.recordLearning(abortLearning(view.code ?? 'unknown', view.message, workspace.root));
         this.setStatus({ phase: 'error', label: view.title, detail: view.message });
         this.bridge.broadcast({ type: 'error', conversationId: conversation.id, messageId: assistantMessage.id, error: view });
         this.setExecutionState('FAILED');
@@ -716,12 +731,15 @@ export class ConversationController {
       this.approvals.cancelAll();
       this.approvals.clearAllowedTools();
       this.activeSkill = undefined;
+      this.learningBypass = false;
       this.activeExecution?.dispose();
       this.activeExecution = undefined;
       this.budgetTracker = undefined;
       this.verification = undefined;
       this.reviewer = undefined;
       this.abortReason = undefined;
+      // Make sure every recorded lesson is durable before rebroadcasting state.
+      await this.learning.settled();
       await this.refreshState();
     }
   }
@@ -1082,6 +1100,11 @@ export class ConversationController {
     }
     message.toolCalls = tools;
     this.activeExecution?.recordTool(display);
+    if (display.status === 'error' || display.status === 'rejected' || display.status === 'cancelled') {
+      // Use original args, not compacted UI args, so fingerprints match pre-tool checks.
+      const input = toolLearning(tool, getWorkspaceInfo().root);
+      if (input) this.recordLearning(input);
+    }
     if (tool.name === 'create_or_edit_file' || tool.name === 'apply_patch') {
       if (tool.status === 'running') this.captureBaselineForTool(tool);
       if (tool.status === 'done') this.pendingChanges.push(this.recordChangeForTool(tool));
@@ -1157,6 +1180,7 @@ export class ConversationController {
   private abortRun(message: string, code: string, title: string): void {
     if (this.abortReason) return;
     this.abortReason = { code, title, message };
+    this.recordLearning(abortLearning(code, message, getWorkspaceInfo().root));
     this.setStatus({ phase: 'error', label: title, detail: message });
     this.bridge.broadcast({ type: 'toast', level: 'warning', message });
     this.abortController?.abort();
@@ -1211,6 +1235,8 @@ export class ConversationController {
         `Independent review: ${review.independentModel ? 'separate reviewer model' : 'same runtime'}; ${review.findings.length} finding(s).`,
       );
     }
+    const lesson = verificationLearning(report, getWorkspaceInfo().root);
+    if (lesson) this.recordLearning(lesson);
     void model;
     return report;
   }
@@ -1431,6 +1457,9 @@ export class ConversationController {
       getTodos: () => this.conversation?.todos ?? [],
       askQuestion: async () => [],
       toolPermissions: this.toolPermissions,
+      learningGuard: (toolName: string, fingerprint: string) => this.learningBypass
+        ? {}
+        : this.learning.guard(toolName, fingerprint, workspace.root),
       skills: this.skills,
       testing: this.testing,
       mcp: this.mcp,
@@ -1439,7 +1468,7 @@ export class ConversationController {
       {
         role: roleForAgent(skill.metadata.agent),
         prompt: `${skill.metadata.description || skill.metadata.name}\nUser arguments: ${args}`,
-        context: skill.instructions,
+        context: `${this.learning.context(workspace.root) ? `${this.learning.context(workspace.root)}\n\n` : ''}${skill.instructions}`,
         model,
         provider,
         effort: skill.metadata.effort,
@@ -1557,7 +1586,7 @@ export class ConversationController {
       roots.push({ root: path.join(workspace.root, '.orbit', 'plugins'), trusted: workspace.trusted });
       roots.push({ root: path.join(workspace.root, '.claude', 'plugins'), trusted: workspace.trusted });
     }
-    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.21'));
+    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.22'));
     await this.reloadSkills();
   }
 
@@ -1569,6 +1598,33 @@ export class ConversationController {
       types: plugin.manifest.type ?? [],
       directory: plugin.directory,
     }));
+  }
+
+  async listLearnings(): Promise<LearningView[]> {
+    await this.learning.settled();
+    const workspaceRoot = getWorkspaceInfo().root;
+    return this.learning.list(workspaceRoot).map((item) => ({ ...item }));
+  }
+
+  async forgetLearning(id: string): Promise<boolean> {
+    const removed = await this.learning.forget(id);
+    if (removed) await this.refreshState();
+    return removed;
+  }
+
+  async clearLearnings(): Promise<void> {
+    await this.learning.clear();
+    await this.refreshState();
+  }
+
+  private recordLearning(input: LearningInput): Promise<void> {
+    return this.learning.record(input).then(() => undefined).catch((error: unknown) => {
+      this.bridge.broadcast({
+        type: 'toast',
+        level: 'warning',
+        message: `Could not save a learning: ${error instanceof Error ? error.message : 'unknown error'}`,
+      });
+    });
   }
 
   async listMarketplace(): Promise<MarketplaceView[]> { return this.marketplace.list(); }

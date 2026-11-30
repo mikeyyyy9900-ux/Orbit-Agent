@@ -77,6 +77,8 @@ export interface AgentRunParams {
   getTodos: () => TodoItem[];
   askQuestion: (questions: QuestionConfig[]) => Promise<QuestionAnswer[]>;
   toolPermissions?: ToolPermissionRegistry;
+  /** Host-owned persistent learning guard. Advisory warnings or hard blocks. */
+  learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   commandTimeoutMs?: number;
   skills?: SkillRegistry;
   disallowedTools?: string[];
@@ -183,6 +185,7 @@ export class OrbitAgentRuntime {
         getTodos: params.getTodos,
         askQuestion: params.askQuestion,
         toolPermissions: params.toolPermissions,
+        learningGuard: params.learningGuard,
         commandTimeoutMs: params.commandTimeoutMs,
         skills: params.skills,
         disallowedTools: params.disallowedTools,

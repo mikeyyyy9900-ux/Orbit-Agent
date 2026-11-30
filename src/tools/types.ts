@@ -44,6 +44,8 @@ export interface ToolRuntime {
   readonly askQuestion: (questions: QuestionConfig[]) => Promise<QuestionAnswer[]>;
   /** Central permission registry; when present every tool is gated by it. */
   readonly toolPermissions?: ToolPermissionRegistry;
+  /** Persistent lessons from past failures; can block exact repeated mistakes. */
+  readonly learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   /** Runtime budget for child processes. */
   readonly commandTimeoutMs?: number;
   readonly skills?: SkillRegistry;

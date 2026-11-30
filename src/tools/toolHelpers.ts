@@ -6,6 +6,7 @@ import type { ToolCallView } from '../shared/protocol';
 import { isRetryableError, OrbitError, ProviderError } from '../shared/errors';
 import { redactSecrets } from '../security/redaction';
 import type { ApprovalService } from '../application/approvalService';
+import { toolArgsFingerprint } from '../application/learning/LearningEngine';
 import type { ToolError, ToolResult, ToolRuntime } from './types';
 
 export interface ToolProgress {
@@ -77,6 +78,17 @@ export function bindTool<S extends AnyZodObject>(options: {
           });
           if (!decision.allowed) {
             throw new OrbitError('permission-denied', decision.reason ?? `Tool ${options.name} is not permitted.`);
+          }
+        }
+        // Persistent lessons from earlier runs. Blocks exact repeats of
+        // rejected/cancelled/looped actions; warnings stay advisory.
+        if (runtime.learningGuard) {
+          const args = input as Record<string, unknown>;
+          const decision = runtime.learningGuard(options.name, toolArgsFingerprint(options.name, args), args);
+          if (decision.blocked) throw new OrbitError('learning-blocked', decision.blocked);
+          if (decision.warning) {
+            hookNotes.push(decision.warning);
+            update({ detail: hookNotes.join('\n') });
           }
         }
         const permissionNotes = runtime.skillHook

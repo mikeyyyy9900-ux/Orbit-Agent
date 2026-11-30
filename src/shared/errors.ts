@@ -44,6 +44,7 @@ const ORBIT_TITLES: Record<string, string> = {
   'budget-exceeded': 'Execution budget reached',
   'loop-detected': 'Execution stopped',
   'step-limit': 'Step limit reached',
+  'learning-blocked': 'Blocked by a previous mistake',
 };
 
 export class ProviderError extends Error {

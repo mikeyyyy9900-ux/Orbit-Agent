@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import type { MemoryFact } from '@shared/protocol';
+import { useCallback, useEffect, useState } from 'react';
+import type { LearningView, MemoryFact } from '@shared/protocol';
 import {
   AlertTriangle,
   Check,
   Database,
   Download,
+  GraduationCap,
   MessageSquare,
   ShieldCheck,
   Sparkles,
@@ -18,7 +19,7 @@ import { Button } from '../ui/button';
 import { SectionHeader } from './shared';
 import type { SettingsActions } from './ProviderSettings';
 
-type Scope = 'conversations' | 'secrets' | 'memory' | 'all';
+type Scope = 'conversations' | 'secrets' | 'memory' | 'learnings' | 'all';
 
 const CLEAR_OPTIONS: Array<{
   scope: Scope;
@@ -53,6 +54,14 @@ const CLEAR_OPTIONS: Array<{
     danger: false,
   },
   {
+    scope: 'learnings',
+    title: 'Learned lessons',
+    description: 'Delete the durable lessons Orbit recorded from past failures, rejections and corrections.',
+    detail: 'The agent will no longer avoid previously rejected or looped actions.',
+    icon: GraduationCap,
+    danger: false,
+  },
+  {
     scope: 'all',
     title: 'Everything',
     description: 'Clear conversation history, credentials, and reset all provider and model data.',
@@ -78,6 +87,15 @@ export function DataSettings({
   onDeleteMemory: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<Scope | null>(null);
+  const [learnings, setLearnings] = useState<LearningView[]>([]);
+
+  const loadLearnings = useCallback(async () => {
+    try {
+      const items = await rpc<LearningView[]>('listLearnings');
+      setLearnings(Array.isArray(items) ? items : []);
+    } catch { /* learnings are optional */ }
+  }, []);
+  useEffect(() => { void loadLearnings(); }, [loadLearnings]);
 
   const clear = async (scope: Scope) => {
     const result = await actions.run(
@@ -88,9 +106,14 @@ export function DataSettings({
           ? 'Stored credentials removed.'
           : scope === 'memory'
             ? 'Project memory cleared.'
-            : 'Orbit data reset.',
+            : scope === 'learnings'
+              ? 'Learned lessons cleared.'
+              : 'Orbit data reset.',
     );
-    if (result) setConfirm(null);
+    if (result) {
+      setConfirm(null);
+      if (scope === 'learnings' || scope === 'all') void loadLearnings();
+    }
   };
 
   return (
@@ -196,6 +219,45 @@ export function DataSettings({
                   onClick={() => onDeleteMemory(fact.id)}
                   className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                   aria-label="Delete memory"
+                >
+                  <Trash className="h-3 w-3" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <SectionHeader
+          title="Learned lessons"
+          description="Durable lessons recorded from rejected actions, tool failures, loops, verification failures and your corrections. They are injected into future prompts; exact repeat mistakes are blocked before the tool runs."
+        />
+        {learnings.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[10.5px] text-muted-foreground">
+            No lessons yet. Orbit records a lesson whenever an action fails or you correct it.
+          </div>
+        ) : (
+          <div className="max-h-[240px] space-y-1 overflow-y-auto scrollbar-orbit pr-0.5">
+            {learnings.map((item) => (
+              <div key={item.id} className="group flex items-start gap-2 rounded-lg border border-border bg-card px-2 py-1.5">
+                <GraduationCap className="mt-0.5 h-3 w-3 shrink-0 text-[var(--orbit-mint)]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] leading-snug text-foreground/90">{item.rule}</span>
+                  <span className="mt-0.5 block font-mono text-[8.5px] text-muted-foreground">
+                    {item.category} · {item.severity} · ×{item.count}{item.tool ? ` · ${item.tool}` : ''}
+                  </span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="iconXs"
+                  className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                  disabled={actions.busy}
+                  aria-label="Forget lesson"
+                  onClick={() => void actions.run(
+                    () => rpc('forgetLearning', { id: item.id }),
+                    'Lesson forgotten.',
+                  ).then(() => void loadLearnings())}
                 >
                   <Trash className="h-3 w-3" />
                 </Button>

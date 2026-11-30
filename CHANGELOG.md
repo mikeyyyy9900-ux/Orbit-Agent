@@ -1,5 +1,18 @@
 # Change Log
 
+## 0.1.22
+
+**Production-grade persistent learning system.**
+
+- New `src/application/learning` module. `LearningStore` keeps bounded, workspace-scoped lessons in `<globalStorage>/learning/learning.json` + a human-readable `LEARNINGS.md`, schema version 1, atomic writes, read-back verification, corrupted-file fallback, and a serialized mutation queue so concurrent failures cannot lose lessons. `LearningEngine` converts runtime events into typed lessons. VS Code `Memento` is a back-compat fallback.
+- Captures every failure source in the runtime: tool `error`/`rejected`/`cancelled`, provider/abort errors, `abortRun` codes (budget/loop/permission/etc.), loop detection + recovery category, verification `failedCriteria`/diagnostics/remaining-risks, and explicit user corrections (“don't…”, “stop…”, “wrong…”, “never…”). Also records what was already rejected so it is not forgotten.
+- Nothing sensitive is stored. Signatures/rules/evidence are redacted with `redactSecrets`, capped, and tool fingerprints hash `content`/`edits`/`oldText`/`newText` without retaining them. Only safe argument keys plus hashes are kept. No credentials in `learning.json`, no plugin code.
+- Feeds back into the same host-owned layers, not a side channel. Prompt gets a `Lessons learned` section from `LearningStore.context()`. `bindTool` consults `runtime.learningGuard` **after** permission checks and **before** side effects; exact repeats of `approval-rejected`/`cancelled`/`loop` are blocked with `learning-blocked`, repeated errors are warned. It never grants authority, never bypasses approvals, and never removes permissions. `learningBypass` requires an explicit user retry (`retry`, `try again`, `do it`, `go ahead`, `yes do`).
+- Applies inside subagents: `delegateTask` inherits `runtime`, `runSkillFork` passes the same `learningGuard`, and forked subagent context receives learned lessons. No nested escalation.
+- Persistent across sessions/workspace reloads and conversations; workspace lessons filtered to the active root; global lessons apply everywhere. Awaits `learning.settled()` before refreshing state.
+- Settings → Data shows **Learned lessons** with severity/category/count/tool, per-lesson forget, and **Clear data → Learned lessons**; `orbit.*` unaffected. New RPCs `listLearnings`, `forgetLearning`, `clearLearnings`; `clearData` scope `learnings`; `learning-blocked` error title. New protocol `LearningView`.
+- Regression tests for persistence/read-back, dedup/count, bounded caps, redaction, scope, guard blocking, forgetting/clearing, user-correction matching, and no raw file content. `npm run check`: **36 test files / 186 tests passed**.
+
 ## 0.1.21
 
 **Removed the false "Execution budget reached — Maximum estimated token consumption exceeded" failure.**
