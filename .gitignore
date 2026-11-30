@@ -1,0 +1,20 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+graft/
+
+# Dependencies and build output
+node_modules/
+dist/
+out/
+.tmp/
+.vscode-test/
+
+# Packaged extensions and local logs
+*.vsix
+*.log
+
+# Local scratch files
+text_typescript_*.json
+
+# OS files
+.DS_Store
+Thumbs.db

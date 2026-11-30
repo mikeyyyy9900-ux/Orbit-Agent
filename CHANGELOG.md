@@ -1,0 +1,172 @@
+# Change Log
+
+## 0.1.21
+
+**Removed the false "Execution budget reached — Maximum estimated token consumption exceeded" failure.**
+
+- The old `maxEstimatedTokens` budget summed the *prompt tokens of every model request* in a tool loop. Because each request re-sends the conversation, a normal 10–15 step run could report 296,280/200,000 even though the model's actual context window was never close to exceeded.
+- Token safety is already handled correctly by `ContextAssembler` + `computeContextBudget`, which trim history to the selected model's context window and safety margin. The redundant cumulative cap is gone: `orbit.maxEstimatedTokens`, `ExecutionBudget.maxEstimatedTokens`, `recordEstimatedTokens()` and the token line in `exceededReason` have been removed.
+- Usage is still shown in the UI; tool-call, model-request, subagent, retry and duration budgets still stop genuinely runaway runs.
+- Budget regression tests now use the model-request limit instead of the removed token cap. `npm run check`: **35 test files / 179 tests passed**.
+
+## 0.1.20
+
+**Installed skills are now used automatically by the agent — no `/` command or manual tool call required.**
+
+- **Host-side automatic activation.** Before the model sees a request, Orbit scores installed skills against the user's text and attachment paths using skill name, description, `when_to_use` and argument hints. The most relevant skills (up to three) are loaded and injected as `[Auto-activated skill /name]` blocks. A toast tells the user exactly what was activated. One skill per plugin bundle is allowed so context stays bounded; independent global skills can be combined.
+- **Model-driven fallback also works.** The system prompt now tells the model to call `list_skills` + `load_skill` whenever another listed skill matches. `load_skill` accepts plain names as well as plugin-qualified `plugin:skill` names, which fixes installs from `anthropics/skills` and other plugin catalogs.
+- **Safety preserved.** Untrusted skills, `disable-model-invocation: true` skills and `context: fork` skills are never auto-activated. Auto activation does not switch the user's model, does not pre-approve tools, and does not execute skill scripts. Dynamic `!` context still uses the existing approval gate. Add `orbit.autoActivateSkills: false` to opt out.
+- Regression tests cover relevance matching, trust/model-invocation gates, plugin-name resolution and end-to-end injection into the model request. `npm run check`: **35 test files / 179 tests passed**.
+
+## 0.1.19
+
+**Marketplace Install now works on real public catalogs, including large Windows long-path repositories.**
+
+- **Git clones no longer fail with `Filename too long`.** All marketplace/repository clones now pass `git -c core.longpaths=true`, with a larger output buffer and a 3-minute timeout. Remote smoke tests passed for `alirezarezvani/claude-skills` (3,426 files with deeply nested paths), `anthropics/claude-code`, `anthropics/skills` and `daymade/claude-code-skills`; `mhattingpete/claude-skills-marketplace` was manifest-checked. Clone failures now produce a short, actionable message instead of raw Git progress spam.
+- **One-click Browse → Install really installs.** Preview and Add share one cached checkout, so browsing a featured catalog and installing from it no longer clones the same repository twice. Installs now refresh the slash-command state immediately.
+- **Installed marketplace entries are usable in `/`.** Entries that are a single skill are installed into global `skills` and appear as `/name`. Bundles from `anthropics/skills` get a generated plugin manifest listing their `skills`, so commands appear as `/document-skills:xlsx`, `/document-skills:docx`, etc. Existing plugin manifests are kept; a missing `version` or `skills` list is filled in safely.
+- **External plugin sources work.** `git`/`url`/`github`/`git-subdir` sources no longer require the target repository to contain its own `marketplace.json`. Official `anthropics/claude-code` plugins such as `code-review` now install and register correctly.
+- **Safer, cleaner installs.** Destination folders are replaced instead of merged, `.git` directories are not copied into installed items, missing source directories fail with a clear message, and Install buttons show `Installed` when the item is already available as either a skill or a plugin.
+- Regression tests added for long-path clones, bundled-skill plugins and single-skill entries. Remote smoke checks passed for official and community catalogs. `npm run check`: **35 test files / 176 tests passed**.
+
+## 0.1.18
+
+**Fixes extension hangs / unresponsive extension host.**
+
+- **Budget enforcement actually stops runs.** `ExecutionBudgetTracker.exceededReason` is now enforced at the controller boundary: `applyToolUpdate`/`applyUsage` no longer throw inside the `emitTool` UI callback. On exceedance the run is aborted (`AbortController` + `approvals.cancelAll` + `questions.cancelAll`), recorded as `FAILED` (not `COMPLETED`), and surfaced with a `budget-exceeded` error. The same applies to loop-detection aborts. Prevents the previous “failed edits + model retries + runaway token growth → marked COMPLETED” behavior.
+- **Bounded persistence.** New `src/application/toolViewCompaction.ts`. Tool arguments are compacted (`create_or_edit_file.content` → `contentPreview` + `contentChars`; `apply_patch.edits` → `editCount`; long strings truncated; `edits` arrays capped), summaries/detail/diff truncated. `ExecutionRecorder` emits compact views and caps in-memory events. `ExecutionStore.sanitizeRecord` strips diffs, caps events (300) / tool calls (60), bounds each record (~250KB) and total memento (~2MB); `MAX_RECORDS` 50. `persist()` is replaced by coalesced `persistSoon()` (500ms) on high-frequency paths; terminal transitions still `persist()`. `ExecutionStore.compact()` one-time migration at activation.
+- **Conversation store caps.** `compactMessageForStorage` applied on save; per-conversation byte cap (1.5MB, drop oldest messages); `ConversationStore.compact()` rewrites older oversized state once at activation; per-message caps (text 64KB, reasoning 32KB, segments 32KB, tool detail 8KB, diff 8KB).
+- **Smaller `PublicState`.** `buildState` maps messages through `compactMessageForStorage`; conversation tool args/diffs compacted before broadcast.
+- **No “Connecting…” dead end.** `buildState` no longer rejects on `getPublicConfig` secret-lookup failure (falls back to empty config); `buildStateSafe()` returns a recoverable `ready` state; `MessageRouter.handle('ready')` wrapped in try/catch sending `error` + `status` instead of nothing. `QuestionService` gains `onChange`.
+- **Webview rendering.** `MessageBubble` + `ToolRow` memoized (stream deltas no longer re-render all diff cards); new `OrbitEditToolDiffCard` wrapper defers large diffs (>30KB) until expanded. Vendored `edit-tool.tsx` untouched.
+- **File-backed durable memory.** `MemoryStore` supports a `storageRoot`; Orbit passes `context.globalStorageUri.fsPath/memory`. `memory.json` (source), `MEMORY.md` (index), `memory/<id>.md` (topic file, YAML frontmatter). Atomic temp+rename writes; read-back verification; `remember` returns `ok:false` if not persisted. Claude-style auto-memory + Antigravity Knowledge-Item patterns; existing `orbit.memory.v1` memento read as fallback and on first write migrated to disk; memento-only backend still works. Memory facts injected into system prompt via `memoryFacts`; `listMemory`/`deleteMemory`/`clearMemory` + `remember`; workspace scoping (case/trailing-separator normalized); secrets rejected. Regression test for cross-instance markdown persistence. `npm run check`: **30 files / 161 tests passed**.
+- Regression test: budget-exceeded run stops and records `FAILED`, not `COMPLETED`, with `budget-exceeded` error. `npm run check`: **30 files / 160 tests passed**.
+- **Skills + marketplace + slash commands.** `SkillRegistry` now parses Claude-style `SKILL.md` (`name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`; `allowed-tools` does **not** grant permissions; scripts never auto-executed). Discovery: `.orbit/skills`, `.claude/skills`, global `skills`, `.claude/skills`, and plugin `skills/`. Plugin skills are namespaced `/plugin:skill`. `/skill-name args`, `/skill name args`, `$ARGUMENTS`, `$ARGUMENTS[N]`, `$N`, `${name}`, `${ORBIT_SKILL_DIR}`/`${CLAUDE_SKILL_DIR}`, `${ORBIT_PROJECT_DIR}`/`${CLAUDE_PROJECT_DIR}`, `${ORBIT_SESSION_ID}`/`${CLAUDE_SESSION_ID}`. Slash built-ins `/skills`, `/plugins`, `/plugin`, `/marketplace`, `/reload-skills`, `/reload-plugins`, `/marketplace add <source>`, `/marketplace remove <name>`, `/install-skill name@marketplace`, `/install-plugin name@marketplace`, `/uninstall-skill`, `/uninstall-plugin`. `reloadSkills` RPC. `list_skills`/`load_skill` expose metadata.
+- **Skill + plugin marketplace.** `MarketplaceRegistry` reads `.orbit-plugin/marketplace.json`, `.orbit/marketplace.json`, `.claude-plugin/marketplace.json`, `orbit-marketplace.json`, `marketplace.json`; `name`/`owner`/`plugins`/`skills`; `name@marketplace`; relative `source`, `local`, `github`, `git`, `git-subdir`; **command sources rejected**; `..` path escapes rejected; `git clone` for remote; no plugin code execution. Installs skills into global `skills`, plugins into global `plugins`. `listMarketplace`, `addMarketplace`, `removeMarketplace`, `installMarketplace`, `uninstallSkill`, `uninstallPlugin`. `PluginRegistry` discovers `.claude-plugin/plugin.json`. `ExtensionsDialog` marketplace UI.
+- `npm run check`: **32 test files / 166 tests passed**.
+- **Claude skill parity pass.** `SKILL.md` now supports `context: fork`, `agent`, `model`, `effort`, `background`, `hooks` (PreToolUse/PostToolUse/PostToolUseFailure/PermissionRequest/UserPromptSubmit/SessionStart/SessionEnd/Stop/SubagentStart/SubagentStop/PreCompact/PostCompact/ConfigChange/FileChanged), `paths`, `allowed-tools`, `disallowed-tools`, `shell`, `license`, `compatibility`, `metadata`. `allowed-tools` pre-approves only matching tool approvals; `disallowed-tools` hides tools from the agent. Model frontmatter resolves only to enabled models/providers and is announced; no silent fallback. `context: fork` runs a host-owned subagent with model/effort/agent; `background` returns immediately and reports completion via toast.
+- **`!` dynamic context + `@` file attachment.** Host-only shell injection for `!`command`` and ```` ```! ```` blocks (approval-gated; disabled by `orbit.disableSkillShellExecution`); `@path` refs attach workspace files via `PathGuard`. Prompt-type hooks inject evaluation context.
+- **Instruction files + overrides + MCP skills.** `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md` and `~/.claude/CLAUDE.md` added to `memoryFacts`. `orbit.skillOverrides` and `orbit.disableBundledSkills`. MCP `skills/list`/`resources/list` + `skills/get`/`resources/read` registered as `/server:skill`. `~/.claude/skills/synced` discovery and `/sync-claude-ai`.
+- **Marketplace sources.** Added `archive` (https tar/zip via `tar`), `npm` (`npm pack`, no install scripts), and `command` (explicit `trusted:true` only, temp cwd, output validated inside cwd). Local git clone test added.
+- `npm run check`: **33 test files / 169 tests passed**.
+- **Slash command menu fix.** Typing `/` in the composer now shows a filterable menu of built-ins and trusted user-invocable skills; ↑↓/Enter/Tab/Esc supported; selecting inserts `/command `. `/` alone shows guidance instead of being sent to the model. `skills` added to `PublicState`/UI state. `npm run check`: **34 test files / 173 tests passed**.
+- **Settings → Marketplace UI.** Added a full Settings tab: curated free/public catalogs (Anthropic official plugins, Anthropic example skills, Alireza Rezvani skills, mhattingpete skills, Daymade skills), one-click connect, search, connected catalog browser with one-click Install/Remove for skills and plugins, and custom `owner/repo`/git URL add. `/skills`, `/plugins`, `/plugin`, `/marketplace` now open this Settings tab. Plugin `manifest.skills` arrays are discovered. `npm run check`: **35 test files / 174 tests passed**.
+
+## 0.1.17
+
+- **Premium changes/execution UI:** `ChangesPanel` and `ExecutionDetailsPanel` are wired into `App.tsx`. Agent-owned file changes show kind, line counts, verification, per-file **Revert**, and **open diff**; execution details show model, provider, state, tool calls, duration, retries and verification. New `changes`/`execution` host events and `ChangeView`/`ExecutionView` protocol types.
+- **Session branching:** `branchConversation` RPC + `ConversationStore.branch()` creates an independent copy with fresh ids; a branch button is added to conversation history.
+- **Git rollback:** `AgentChangeTracker` captures a baseline before each `create_or_edit_file`/`apply_patch`, records agent-owned changes durably (schema version 1), and `revertChange`/`revertExecutionChanges` + `openChangeDiff` are exposed. Rollback restores originals, removes created files, and **refuses** to overwrite changes made after Orbit; never uses `git reset/checkout/clean`/force.
+- **Subagents:** `delegate_task` tool + `SubagentOrchestrator` dispatch. Host owns child runtime, permissions, approvals, cancellation, subagent budget; read-only roles are forced read-only; parent cancellation propagates; no nested permission escalation.
+- **Testing tools:** `discover_tests`, `run_test`, `run_related_tests`, `get_test_results`, `get_test_failures`, `get_active_stack_trace`. Windows-safe argv (no `sh -c`); command allow-list; terminal permission + approval still required; results are real process exit codes, never fabricated.
+- **Skills:** `SkillRegistry` discovers workspace `.orbit/skills` + global skills; compact index injected into context; `list_skills`/`load_skill`; trusted-only; progressive loading; skill scripts never auto-executed; `listSkills`/`setSkillActive` RPC.
+- **MCP:** `McpManager` supports **stdio and Streamable HTTP** transports; `orbit.mcpServers` setting; servers require `trusted=true`; MCP tools registered in AGENT mode; every call requires explicit approval; external output untrusted; `listMcpServers`/`reloadMcpServers` RPC. No cloud stubs.
+- **Plugins:** `PluginRegistry` discovers `.orbit/plugins` + global plugins with compatibility checking; `listPlugins`/`reloadPlugins` RPC. Discovery only; no third-party code execution.
+- **Model routing & diagnostics:** `ModelCapabilityRegistry` wired into runtime; optional transparent routing (`orbit.modelRouting`, off by default, never silent); `getModelDiagnostics`/`runModelDiagnostics`; per-run diagnostics recorded; **no silent model switching**; capability flags remain honest (unknown ≠ supported).
+- **Verification:** `VerificationController` + optional `IndependentReviewer` replace the placeholder; real test/diagnostic evidence; independent reviewer model when `orbit.modelRouting.reviewerModelId` is set; never claims unproven criteria passed.
+- **Mandatory permission registry:** `ToolPermissionRegistry` is consulted in `bindTool` for hard constraints (mode, workspace trust, terminal, network); every built-in tool registered; approvals still owned by tools; unknown tools blocked.
+- **Background execution:** durable pause/resume/background; `submitBackground`; interrupted runs recovered as `PAUSED`; cancellation; repeated `pause/resume`/`submitBackground` RPC preserved.
+- **Budgets:** `orbit.maxToolCalls`, `maxRetries`, `maxRecoveryAttempts`, `maxSubagents`, `maxExecutionMinutes`, `maxCommandSeconds`, `maxModelRequests`, `maxEstimatedTokens`; `executionBudgetFromSettings` clamps safely; command timeout wired.
+- **Keybindings:** moved to top-level `keybindings`.
+- Version bumped to 0.1.17.
+
+## 0.1.16
+
+- Fixed `update_todos` being incorrectly treated as a loop when task-list args changed but output stayed `Done`; stable fingerprints now include name+args+output, and todo/plan updates count as progress.
+
+## 0.1.15
+
+- Packaged the advanced execution, context, durable checkpoint, codebase intelligence, security, verification, subagent, testing, skills/MCP/plugin, Git, model capability and UI changes. Reinstall + reload.
+
+## 0.1.14
+
+- Implemented the three hardening recommendations.
+  - **Tool-layer permissions:** `ToolRuntime` now carries host-set `mode` + `workspaceTrusted`; `assertCanRunTerminal` rejects terminal in ASK/PLAN, untrusted workspaces, or disabled config; `assertCanModifyWorkspace` rejects edits outside trusted AGENT; `assertMode` enforces `update_plan`=PLAN / `update_todos`=AGENT; `assertCanUseNetwork` honors `orbit.enableNetworkTools`. The model cannot bypass these checks.
+  - **Structured tool responses:** `bindTool` returns `ToolResult<T> { success; data?; error?: { code; message; retryable }; requiresApproval? }`. Raw `ok` output is normalized; failures are `success:false`; cancellation is still propagated for the runtime; `summarizeResult` reads `data`. Prevents hallucinated success and clarifies retry policy.
+  - **Agent/execution separation:** `OrbitAgentRuntime` now depends on an `ExecutionEngine` (`LocalExecutionEngine` default) that creates tools; permissions, approvals, task state, workspace isolation and execution stay runtime-controlled. Model chooses intent; host executes.
+- Added tests for permission enforcement and `ToolResult` normalization.
+
+## 0.1.13
+
+- Replaced Orbit Agent's generated system prompt with the full `# ORBIT AGENT — SYSTEM INSTRUCTIONS` contract, preserving runtime substitutions and adding mode-controlled `modeRules` for ASK/PLAN/AGENT. No content trimmed; `${modeRules}` maps to `activeModeRules`.
+
+## 0.1.12
+
+- Added `web_search`, backed by **DDGS (DuckDuckGo Search)**. Available when `orbit.enableNetworkTools` is enabled, across modes. It shells out to the `ddgs` CLI in JSON-to-file mode (no Puppeteer/Chromium bundling); `ddgs` must be on `PATH`, or set `DDGS_PATH`. Returns `title`, `url`, `snippet`, caps at 10 results, applies a 30s timeout, and treats results as untrusted data. No new runtime dependency in the VSIX.
+
+## 0.1.11
+
+- Wired planning and task tracking end to end.
+  - **Mode-specific tools:** Plan mode exposes `update_plan` only; Agent mode exposes `update_todos` only; Ask mode exposes neither. Removes the two overlapping "task plan" tools, so the model has one clear tracker per mode.
+  - **Tool descriptions and system prompt rewritten** so the model reliably plans, then tracks execution: in Agent mode call `update_todos` before multi-step work, keep exactly one `in_progress`, resend the full list on every change, and don't finish while tasks remain open; in Plan mode call `update_plan` once with the ordered plan.
+  - **Dedicated persistent UI:** `update_plan`/`update_todos` no longer render as generic tool rows. A new `WorkPanel` above the composer shows the approved-plan state, `PlanTool`, and `TodoTool` with a live `done/total` count, always visible instead of being pinned off-screen at the top of the scroll area. Failed tool calls still surface.
+  - **Approve & execute actually executes:** approving a plan switches to Agent mode, sends `Execute the approved plan: …` with the steps, and keeps the approved plan card visible while tasks stream in (`keepPlan`).
+  - Fixed the plan card hiding its approve button without showing any approved state; it now reads `Awaiting approval` / `Approved`.
+
+## 0.1.10
+
+- Fixed the shimmering **Thinking** label being invisible on dark backgrounds. A local `.an-text-shimmer` override built its gradient from `currentColor` while also setting `color: transparent`, so every gradient stop resolved to transparent. The override is gone and the vendored token-based shimmer now applies, which follows the active theme.
+
+## 0.1.9
+
+- Thinking blocks now start collapsed. While the model is reasoning the row reads **Thinking** with the shimmer animation; once the block closes it reads **Thought for Ns**. Clicking the row expands it and streams the thought live. Previously every block opened by default and stayed open.
+
+## 0.1.8
+
+- Fixed a crash-on-start defect introduced in 0.1.7: the theme bridge ran at module scope in the webview entry and threw if `<body>` had no class list, which blanks the panel before React can mount. It now degrades to "no theme class set" instead of taking the UI down.
+- A blank webview is no longer silent. The host injects a startup watchdog (nonce'd, runs before the bundle) that captures script-load errors, CSP refusals and unhandled rejections, and paints the reason into the panel if the app has not mounted after five seconds. React render crashes are caught by an error boundary that shows the message and stack inline.
+
+## 0.1.7
+
+- Migrated the webview to Tailwind CSS v4 (CSS-first theme, `@tailwindcss/postcss`) and pinned source detection to `webview/index.html` + `webview/src/**` so no dependency classes leak into the bundle. This is the prerequisite for vendoring the real agent-elements components, which are written for v4.
+- Utilities whose v4 meaning changed were rewritten to their exact-value equivalents (`rounded-sm`→`rounded-xs`, `shadow-sm`→`shadow-xs`, `outline-none`→`outline-hidden`, `bg-gradient-to-*`→`bg-linear-to-*`), and v3's default border, placeholder and button-cursor behaviour is pinned back in base styles. Verified by diffing every generated rule against the v3 build: no utility resolves to a different value.
+- The thinking, tool, plan, todo, question and markdown rows are now the **real agent-elements components**, vendored verbatim from `agent-elements.21st.dev/r/*.json` by `tools/vendor-agent-elements.cjs` (23 files) and guarded by a hash-manifest test that fails on any local edit. Added `@base-ui/react`, `@tabler/icons-react`, `@pierre/diffs`.
+- File edits now render through upstream's `EditToolDiffCard` diff viewer instead of our hand-rolled diff block; terminal commands render through `BashToolTerminalCard`. The six hand-written approximations and the dead `ToolCard`/`PlanCard` cards are deleted.
+- Completed thoughts read **"Thought for N seconds"** — a deliberate extension, composed on upstream's exported `ToolRowBase` rather than by editing the vendored file.
+- Added a theme bridge: VS Code's body theme classes now set `dark`/`light` on the document element (which upstream's tokens and the diff viewer read), and every `--an-*` token is remapped onto VS Code variables so the components follow the active theme.
+
+## 0.1.6
+
+- Thinking, tool rows and answer text now render in the order the model produced them. Each assistant turn records a timeline of thought / prose / tool steps, so an agent run reads as think → say → act → think again instead of all thoughts, then all tools, then one merged paragraph.
+- Flat, borderless 21st.dev ToolRowBase styling for thinking/tool/plan/question rows — no card chrome.
+- Thought blocks now stay expanded and numbered so the chain of thought is readable in sequence, with live shimmer on the active block.
+- Automatic workspace context injection (workspace roots, top-level files, active file/selection, open tabs) into every request.
+- `remember` tool available in all modes, a visible memory indicator in the composer, and workspace-scoped durable memory.
+
+## 0.1.5
+
+- Reasoning now streams as separate, collapsible Thought blocks with shimmering text and a lingering "Thought" label, styled after 21st.dev ThinkingTool/TextShimmer.
+- Replaced boxy tool cards with compact GenericTool-style rows; file edits now show a colour-coded live diff (EditTool style).
+- Added 21st.dev-style PlanTool with an Approve & execute action, and enforced Plan mode as strictly read-only in the tool layer.
+- Added `update_todos` and `ask_question` tools with matching TodoTool and QuestionTool UIs.
+- Added persistent cross-conversation project memory: `remember` tool, "remember …" shorthand, memory management in Settings → Data, and injection into the system prompt.
+- Streaming markdown now uses the Streamdown-based 21st.dev Markdown component.
+
+## 0.1.4
+
+- Fix requests silently failing: model discovery no longer marks a model's tool calling or streaming as "unsupported" just because `/models` omits that capability (common with OpenRouter). Existing discovered models are migrated to "unknown" on load.
+- Enable ADK `StreamingMode.SSE` so answers, reasoning and tool progress stream into the UI instead of arriving only at the end.
+- Surface validation failures in the status strip, not only in a transient toast.
+
+## 0.1.3
+
+- Fix blank webview: composer dropdown items are now rendered inside Radix `DropdownMenuContent`, preventing a render-time crash that stopped the entire UI from mounting.
+
+## 0.1.2
+
+- Fix activation failure in installed VSIX: bundle all required ADK dependencies and stub unused optional integrations instead of leaving unresolved external requires (`@a2a-js/sdk`, `express`, MCP, cloud and SQL session drivers).
+
+## 0.1.1
+
+- Fix activation so Orbit commands (including Configure Providers & Models) are registered before they can be clicked: added explicit `onCommand` activation events and `onStartupFinished`.
+
+## 0.1.0
+
+- Initial release.
+- Provider-agnostic BYOK agent built on Google ADK for TypeScript.
+- OpenAI Chat Completions adapter with streaming and structured tool calls.
+- OpenRouter, NVIDIA NIM, OpenAI, custom, and self-hosted presets.
+- Ask / Plan / Agent modes, model discovery and capability tests.
+- Diff-based file edits and risk-classified terminal commands with approvals.
+- Context attachments, conversation history, and secret-free import/export.
+- Responsive shadcn-style React webview with VS Code theme integration.

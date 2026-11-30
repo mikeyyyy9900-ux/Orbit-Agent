@@ -1,0 +1,165 @@
+{
+  "registry": "https://agent-elements.21st.dev/r",
+  "items": [
+    "text-shimmer",
+    "thinking-tool",
+    "generic-tool",
+    "edit-tool",
+    "bash-tool",
+    "search-tool",
+    "plan-tool",
+    "todo-tool",
+    "question-tool",
+    "markdown",
+    "error-message"
+  ],
+  "dependencies": [
+    "@base-ui/react",
+    "@pierre/diffs",
+    "@streamdown/code",
+    "@tabler/icons-react",
+    "clsx",
+    "streamdown",
+    "tailwind-merge"
+  ],
+  "files": [
+    {
+      "target": "components/agent-elements/agent-ui.css",
+      "type": "registry:style",
+      "sha256": "20817c261c1ff7fca12a8ca93332a27bdcf5def6928fc7e19c2fed398b3ed5f5",
+      "bytes": 8409
+    },
+    {
+      "target": "components/agent-elements/error-message.tsx",
+      "type": "registry:ui",
+      "sha256": "7aff59f36a3b01b7c51ff09acb6d218fb0bbcb6b3ba6944b4de9cc410342b2ee",
+      "bytes": 661
+    },
+    {
+      "target": "components/agent-elements/hooks/use-tool-complete.ts",
+      "type": "registry:lib",
+      "sha256": "8ebcacc22b933095ce04a8ca71c2954d758f2a6955ef09fcb1241a924f011da7",
+      "bytes": 418
+    },
+    {
+      "target": "components/agent-elements/icons.tsx",
+      "type": "registry:ui",
+      "sha256": "5deb63b538acb93562895f40eeaa1d367657d8f99956d52ca47ab6ba6f067aa6",
+      "bytes": 1929
+    },
+    {
+      "target": "components/agent-elements/icons/file-ext-icon.tsx",
+      "type": "registry:ui",
+      "sha256": "4c4307b54c03c6ec199ef4beebd2b7587590d7d891f067329aed6de0fa0d7037",
+      "bytes": 3494
+    },
+    {
+      "target": "components/agent-elements/icons/source-icons.ts",
+      "type": "registry:lib",
+      "sha256": "1606ce1c3626d8d6d80637215b3b7cf79f9c4ae534cde9adf2c5fad79aa90cf8",
+      "bytes": 194
+    },
+    {
+      "target": "components/agent-elements/markdown.tsx",
+      "type": "registry:ui",
+      "sha256": "5774a8ea60ff39ce635d0fff34ad47edf9655f6f6defa3f05942587f16db92ac",
+      "bytes": 4682
+    },
+    {
+      "target": "components/agent-elements/question/question-prompt.tsx",
+      "type": "registry:ui",
+      "sha256": "0d5a337ff3f06c3ff2bfafea118f5d5d54b88bd51eeed605cac60b3525f46f37",
+      "bytes": 11328
+    },
+    {
+      "target": "components/agent-elements/question/question-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "409381248d223d514f0aad6b5c014dc9b7000d057492c6a4172d510d9364a86d",
+      "bytes": 6178
+    },
+    {
+      "target": "components/agent-elements/text-shimmer.tsx",
+      "type": "registry:ui",
+      "sha256": "70d6753e15afbdc9424a724b96ad03569834defc74de7edf51ae7f3acb0c1870",
+      "bytes": 924
+    },
+    {
+      "target": "components/agent-elements/tools/bash-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "37b761d3edda9cdc463bfd0b70f6828f34fa9c86599edbd4db921456370ef478",
+      "bytes": 3894
+    },
+    {
+      "target": "components/agent-elements/tools/edit-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "8f16b3e2843416f7a7118933830af001b56c584f26b19274b2e3c270de526763",
+      "bytes": 9512
+    },
+    {
+      "target": "components/agent-elements/tools/generic-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "a2202fbc49df12b2a3239dce43636879b980d0f67e2e5621396739bea0989390",
+      "bytes": 1334
+    },
+    {
+      "target": "components/agent-elements/tools/plan-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "81565457066c7c5c6f13452fcf1a1eba85f56425b3a321db4fa4183ae34da358",
+      "bytes": 5814
+    },
+    {
+      "target": "components/agent-elements/tools/search-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "9fa74a146b7e1a0cee2a085e568433960eb5f592a58d8742fd7b83b2035021f8",
+      "bytes": 5718
+    },
+    {
+      "target": "components/agent-elements/tools/thinking-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "df1cff0df392f458d9dba901e39a49f7b8de157b56d1285a0e4e2e5ad78183b5",
+      "bytes": 2806
+    },
+    {
+      "target": "components/agent-elements/tools/todo-tool.tsx",
+      "type": "registry:ui",
+      "sha256": "2a3ae59989d2c2761a11b102e4ab358e2560d26b081052a7ffb8c4b8ee6823ed",
+      "bytes": 5228
+    },
+    {
+      "target": "components/agent-elements/tools/tool-approval-footer.tsx",
+      "type": "registry:ui",
+      "sha256": "8f8cdd2d50196246c68e21e7e7564dbffd3acce011814b5814d538f87aa9385e",
+      "bytes": 3267
+    },
+    {
+      "target": "components/agent-elements/tools/tool-row-base.tsx",
+      "type": "registry:ui",
+      "sha256": "f049928325d2a323b2d158c318737333bed40c5ed22190798c6f7d7b8684ac57",
+      "bytes": 3196
+    },
+    {
+      "target": "components/agent-elements/types/timeline.ts",
+      "type": "registry:lib",
+      "sha256": "473a2eee0935a7095af87ce5906fb13b3ee8f102bf7e09cfe5811d4c0711faf7",
+      "bytes": 1036
+    },
+    {
+      "target": "components/agent-elements/utils/cn.ts",
+      "type": "registry:lib",
+      "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+      "bytes": 169
+    },
+    {
+      "target": "components/agent-elements/utils/format-tool.ts",
+      "type": "registry:lib",
+      "sha256": "f65ef6ca216936846142e66f616595a1b1a3be11f5c032980ad0ed5291695e5b",
+      "bytes": 2677
+    },
+    {
+      "target": "components/agent-elements/utils/tool-adapters.ts",
+      "type": "registry:lib",
+      "sha256": "1f3a748c20aed59deb3f12cb1b640b8a9c4110f63202041ddd2b8b31d45451c1",
+      "bytes": 5838
+    }
+  ]
+}

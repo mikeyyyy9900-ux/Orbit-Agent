@@ -1,0 +1,642 @@
+/*
+ * `source(none)` disables v4's automatic detection. This repo has no git
+ * boundary, so auto-detection walks into node_modules and emits utilities from
+ * streamdown and Base UI sources we never use. Sources are listed explicitly.
+ */
+@import "tailwindcss" source(none);
+/* Vendored upstream tokens; each registry item declares this import with it. */
+@import "./components/agent-elements/agent-ui.css";
+
+@source "../index.html";
+@source "./**/*.{ts,tsx}";
+
+/*
+ * Theme tokens, previously declared in tailwind.config.js. v4 reads its theme
+ * from CSS, so every value here is a transcription of the v3 config: the same
+ * variable names, the same pixel values, no re-scaling.
+ */
+@theme {
+  --color-background: var(--orbit-bg);
+  --color-foreground: var(--orbit-fg);
+  --color-border: var(--orbit-border);
+  --color-input: var(--orbit-input);
+  --color-ring: var(--orbit-ring);
+  --color-primary: var(--orbit-accent);
+  --color-primary-foreground: var(--orbit-accent-foreground);
+  --color-secondary: var(--orbit-secondary);
+  --color-secondary-foreground: var(--orbit-fg);
+  --color-muted: var(--orbit-muted);
+  --color-muted-foreground: var(--orbit-muted-fg);
+  --color-accent: var(--orbit-hover);
+  --color-accent-foreground: var(--orbit-fg);
+  --color-popover: var(--orbit-popover);
+  --color-popover-foreground: var(--orbit-fg);
+  --color-card: var(--orbit-card);
+  --color-card-foreground: var(--orbit-fg);
+  --color-destructive: var(--orbit-danger);
+  --color-destructive-foreground: var(--orbit-danger-foreground);
+  --color-orbit-cyan: #22d3ee;
+  --color-orbit-violet: #a78bfa;
+  --color-orbit-mint: #34d399;
+  --color-orbit-amber: #fbbf24;
+  --color-orbit-rose: #fb7185;
+
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 22px;
+
+  --font-sans: var(--vscode-font-family), system-ui, sans-serif;
+  --font-mono: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-panel: 0 18px 48px -24px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--orbit-accent) 30%, transparent),
+    0 8px 30px -12px color-mix(in srgb, var(--orbit-accent) 45%, transparent);
+
+  --animate-fade-up: fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+  --animate-caret-blink: caret-blink 1.1s steps(1) infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--orbit-accent) 35%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 7px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  @keyframes caret-blink {
+    0%,
+    45% {
+      opacity: 1;
+    }
+    50%,
+    95% {
+      opacity: 0.15;
+    }
+  }
+}
+
+/*
+ * Theme bridge for the vendored agent-elements components. Upstream ships
+ * fixed hex defaults for --an-*; remapping them onto the VS Code variables
+ * makes every component follow the user's active theme instead. Declared after
+ * the agent-ui import, so it wins over both upstream's :root and its .dark.
+ */
+:root {
+  --an-background: var(--orbit-bg);
+  --an-background-secondary: var(--orbit-secondary);
+  --an-background-tertiary: var(--orbit-muted);
+  --an-foreground: var(--orbit-fg);
+  --an-foreground-muted: var(--orbit-muted-fg);
+  --an-foreground-subtle: color-mix(in srgb, var(--vscode-foreground) 45%, transparent);
+  --an-border-color: var(--orbit-border);
+  --an-primary-color: var(--orbit-accent);
+
+  --an-user-message-bg: color-mix(in srgb, var(--vscode-foreground) 5%, transparent);
+  --an-user-message-text: var(--orbit-fg);
+
+  --an-input-background: var(--vscode-input-background, var(--orbit-bg));
+  --an-input-border-color: var(--orbit-border);
+  --an-input-color: var(--vscode-input-foreground, var(--orbit-fg));
+  --an-input-placeholder-color: var(--vscode-input-placeholderForeground, var(--orbit-muted-fg));
+
+  --an-send-button-bg: var(--orbit-accent);
+  --an-send-button-color: var(--orbit-accent-foreground);
+
+  --an-tool-background: var(--orbit-muted);
+  --an-tool-border-color: var(--orbit-border);
+  --an-tool-color: var(--orbit-fg);
+  --an-tool-color-muted: var(--orbit-muted-fg);
+
+  --an-code-background: var(--orbit-code-bg);
+  --an-code-color: var(--vscode-editor-foreground, var(--orbit-fg));
+
+  --an-diff-added-bg: color-mix(in srgb, var(--vscode-diffEditor-insertedTextBackground, #34d399) 22%, transparent);
+  --an-diff-added-border: color-mix(in srgb, var(--vscode-diffEditor-insertedTextBackground, #34d399) 45%, transparent);
+  --an-diff-added-text: var(--vscode-gitDecoration-addedResourceForeground, #6ee7b7);
+  --an-diff-removed-bg: color-mix(in srgb, var(--vscode-diffEditor-removedTextBackground, #fb7185) 20%, transparent);
+  --an-diff-removed-border: color-mix(in srgb, var(--vscode-diffEditor-removedTextBackground, #fb7185) 42%, transparent);
+  --an-diff-removed-text: var(--vscode-gitDecoration-deletedResourceForeground, #fda4af);
+}
+
+/*
+ * Upstream renders edit cards on pure black via `dark:bg-black` and the
+ * --diffs-bg variables it injects. Inside VS Code that reads as a hole punched
+ * in the editor, so the same variables are retargeted to the theme instead of
+ * overridden with background hacks. Deliberate deviation from upstream.
+ */
+.dark .an-edit-tool-card {
+  background-color: var(--vscode-editor-background, #1e1e1e);
+}
+
+.dark [data-diff],
+.dark [data-file],
+.dark [data-diffs-header],
+.dark [data-error-wrapper],
+.dark [data-virtualizer-buffer] {
+  --diffs-bg: var(--vscode-editor-background, #1e1e1e);
+  --diffs-bg-buffer-override: var(--vscode-editor-background, #1e1e1e);
+  --diffs-bg-context-override: var(--vscode-editor-background, #1e1e1e);
+  --diffs-bg-hover-override: var(--orbit-hover);
+  --diffs-bg-separator-override: var(--orbit-border);
+}
+
+:root {
+  --orbit-bg: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --orbit-fg: var(--vscode-foreground);
+  --orbit-border: var(
+    --vscode-panel-border,
+    color-mix(in srgb, var(--vscode-foreground) 14%, transparent)
+  );
+  --orbit-input: color-mix(in srgb, var(--vscode-foreground) 16%, transparent);
+  --orbit-muted: color-mix(in srgb, var(--vscode-foreground) 7%, transparent);
+  --orbit-muted-fg: var(--vscode-descriptionForeground, color-mix(in srgb, var(--vscode-foreground) 68%, transparent));
+  --orbit-hover: color-mix(in srgb, var(--vscode-foreground) 9%, transparent);
+  --orbit-card: color-mix(
+    in srgb,
+    var(--vscode-editor-background, #1e1e1e) 82%,
+    var(--vscode-foreground) 5%
+  );
+  --orbit-popover: var(
+    --vscode-menu-background,
+    var(--vscode-editorWidget-background, var(--vscode-editor-background, #252526))
+  );
+  --orbit-secondary: color-mix(in srgb, var(--vscode-foreground) 11%, transparent);
+  --orbit-ring: #22d3ee;
+  --orbit-accent: #22d3ee;
+  --orbit-accent-foreground: #041418;
+  --orbit-danger: var(--vscode-errorForeground, #fb7185);
+  --orbit-danger-foreground: #fff1f2;
+  --orbit-warning: var(--vscode-editorWarning-foreground, #fbbf24);
+  --orbit-success: var(--vscode-testing-iconPassed, #34d399);
+  --orbit-link: var(--vscode-textLink-foreground, #67e8f9);
+  --orbit-code-bg: var(--vscode-textCodeBlock-background, color-mix(in srgb, var(--vscode-foreground) 8%, transparent));
+  --orbit-selection: var(--vscode-editor-selectionBackground, rgba(34, 211, 238, 0.2));
+  --orbit-scrollbar: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, 0.4));
+  --orbit-scrollbar-hover: var(--vscode-scrollbarSlider-hoverBackground, rgba(100, 100, 100, 0.7));
+  --orbit-font-size: var(--vscode-font-size, 13px);
+}
+
+body.vscode-light,
+body.vscode-high-contrast-light {
+  --orbit-accent: #0e7490;
+  --orbit-accent-foreground: #ffffff;
+  --orbit-ring: #0891b2;
+  --orbit-card: color-mix(in srgb, var(--vscode-editor-background, #ffffff) 94%, var(--vscode-foreground) 4%);
+  --orbit-border: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+  --orbit-muted: color-mix(in srgb, var(--vscode-foreground) 6%, transparent);
+  --orbit-hover: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+  --orbit-link: var(--vscode-textLink-foreground, #0e7490);
+}
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --orbit-border: var(--vscode-contrastBorder, var(--vscode-foreground));
+  --orbit-muted: transparent;
+  --orbit-card: var(--vscode-editor-background);
+  --orbit-hover: var(--vscode-list-hoverBackground, transparent);
+}
+
+@layer base {
+  * {
+    border-color: var(--orbit-border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    color-scheme: dark light;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--orbit-bg);
+    color: var(--orbit-fg);
+    font-family: var(--vscode-font-family);
+    font-size: var(--orbit-font-size);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--orbit-selection);
+  }
+
+  /*
+   * v4 changed two defaults that were visible in v3: borders fall back to
+   * currentColor instead of a gray, and placeholders inherit the text colour at
+   * half opacity. Pin both to the previous appearance so the upgrade moves no
+   * pixels.
+   */
+  input::placeholder,
+  textarea::placeholder {
+    color: color-mix(in srgb, var(--vscode-descriptionForeground, var(--orbit-fg)) 70%, transparent);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--vscode-focusBorder, var(--orbit-ring));
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer utilities {
+  .scrollbar-orbit {
+    scrollbar-width: thin;
+    scrollbar-color: var(--orbit-scrollbar) transparent;
+  }
+
+  .scrollbar-orbit::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .scrollbar-orbit::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-orbit::-webkit-scrollbar-thumb {
+    background: var(--orbit-scrollbar);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+
+  .scrollbar-orbit::-webkit-scrollbar-thumb:hover {
+    background: var(--orbit-scrollbar-hover);
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  .orbit-text-gradient {
+    background: linear-gradient(100deg, var(--vscode-foreground) 20%, var(--orbit-accent) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .orbit-grid-fade {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--vscode-foreground) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--vscode-foreground) 5%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at 50% 0%, black 0%, transparent 72%);
+  }
+}
+
+.orbit-shell {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.orbit-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 84% -8%, rgba(34, 211, 238, 0.09), transparent 70%),
+    radial-gradient(52% 34% at 6% 4%, rgba(167, 139, 250, 0.07), transparent 70%);
+}
+
+body.vscode-light .orbit-shell::before,
+body.vscode-high-contrast-light .orbit-shell::before {
+  background:
+    radial-gradient(60% 38% at 84% -8%, rgba(14, 116, 144, 0.08), transparent 70%),
+    radial-gradient(52% 34% at 6% 4%, rgba(109, 40, 217, 0.06), transparent 70%);
+}
+
+/* Markdown ------------------------------------------------------------- */
+
+.orbit-markdown {
+  font-size: var(--orbit-font-size);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.orbit-markdown > *:first-child {
+  margin-top: 0;
+}
+
+.orbit-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.orbit-markdown p,
+.orbit-markdown ul,
+.orbit-markdown ol,
+.orbit-markdown blockquote,
+.orbit-markdown pre,
+.orbit-markdown table {
+  margin: 0.65em 0;
+}
+
+.orbit-markdown h1,
+.orbit-markdown h2,
+.orbit-markdown h3,
+.orbit-markdown h4 {
+  margin: 1em 0 0.45em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.orbit-markdown h1 {
+  font-size: 1.28em;
+}
+
+.orbit-markdown h2 {
+  font-size: 1.16em;
+}
+
+.orbit-markdown h3 {
+  font-size: 1.05em;
+}
+
+.orbit-markdown ul,
+.orbit-markdown ol {
+  padding-left: 1.25em;
+}
+
+.orbit-markdown ul {
+  list-style: disc;
+}
+
+.orbit-markdown ol {
+  list-style: decimal;
+}
+
+.orbit-markdown li {
+  margin: 0.22em 0;
+}
+
+.orbit-markdown li::marker {
+  color: var(--orbit-muted-fg);
+}
+
+.orbit-markdown a {
+  color: var(--orbit-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.orbit-markdown blockquote {
+  border-left: 2px solid var(--orbit-accent);
+  padding: 0.1em 0 0.1em 0.85em;
+  color: var(--orbit-muted-fg);
+}
+
+.orbit-markdown code {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.92em;
+  background: var(--orbit-code-bg);
+  border: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+  border-radius: 5px;
+  padding: 0.12em 0.36em;
+}
+
+.orbit-markdown pre {
+  background: var(--orbit-code-bg);
+  border: 1px solid var(--orbit-border);
+  border-radius: 10px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.orbit-markdown pre code {
+  display: block;
+  padding: 0.85em 1em;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow-x: auto;
+  font-size: 0.9em;
+  line-height: 1.55;
+}
+
+.orbit-markdown table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+  display: block;
+  overflow-x: auto;
+}
+
+.orbit-markdown th,
+.orbit-markdown td {
+  border: 1px solid var(--orbit-border);
+  padding: 0.4em 0.6em;
+  text-align: left;
+}
+
+.orbit-markdown th {
+  background: var(--orbit-muted);
+  font-weight: 600;
+}
+
+.orbit-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--orbit-border);
+  margin: 1em 0;
+}
+
+.orbit-markdown img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* Diff ----------------------------------------------------------------- */
+
+.orbit-diff {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 11.5px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.orbit-diff-line {
+  display: block;
+  padding: 0 0.75em;
+  white-space: pre;
+  min-height: 1.55em;
+}
+
+.orbit-diff-add {
+  background: color-mix(in srgb, var(--vscode-diffEditor-insertedTextBackground, #34d399) 22%, transparent);
+  color: var(--vscode-gitDecoration-addedResourceForeground, #6ee7b7);
+}
+
+.orbit-diff-del {
+  background: color-mix(in srgb, var(--vscode-diffEditor-removedTextBackground, #fb7185) 20%, transparent);
+  color: var(--vscode-gitDecoration-deletedResourceForeground, #fda4af);
+}
+
+.orbit-diff-hunk {
+  color: var(--vscode-descriptionForeground);
+  background: var(--orbit-muted);
+}
+
+.orbit-diff-file {
+  color: var(--vscode-descriptionForeground);
+  font-weight: 600;
+}
+
+/* Composer & layout ---------------------------------------------------- */
+
+.orbit-textarea {
+  field-sizing: content;
+}
+
+@supports not (field-sizing: content) {
+  .orbit-textarea {
+    max-height: 190px;
+    min-height: 46px;
+  }
+}
+
+.orbit-glow-border {
+  position: relative;
+}
+
+.orbit-glow-border::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--orbit-accent) 50%, transparent),
+    color-mix(in srgb, #a78bfa 34%, transparent) 42%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 160ms ease;
+}
+
+.orbit-glow-border:focus-within::after {
+  opacity: 1;
+}
+
+/* Agent Elements-style text shimmer lives in agent-ui.css: its gradient is
+ * built from the --an-foreground-* tokens. Do not redeclare it here with
+ * currentColor — the rule sets color: transparent, so currentColor resolves to
+ * transparent and the label disappears. */
+
+@keyframes orbit-dash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.orbit-trace {
+  stroke-dasharray: 3 6;
+  animation: orbit-dash 2.4s linear infinite;
+}
+
+.orbit-spin-slow {
+  animation: spin 7s linear infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .orbit-hide-sm {
+    display: none !important;
+  }
+
+  .orbit-compact {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .orbit-thread {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+@media (max-width: 370px) {
+  .orbit-hide-xs {
+    display: none !important;
+  }
+
+  .orbit-mode-label {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .orbit-thread {
+    padding-left: max(24px, calc((100% - 820px) / 2));
+    padding-right: max(24px, calc((100% - 820px) / 2));
+  }
+}
