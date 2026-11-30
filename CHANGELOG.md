@@ -1,5 +1,23 @@
 # Change Log
 
+## 0.1.23
+
+**Self-Healing Development Environment.**
+
+- New `src/application/selfHealing` production module implementing `DETECTION → INVESTIGATION → ROOT CAUSE ANALYSIS → RECOMMENDATION → USER APPROVAL → REPAIR → VERIFICATION → REPORT`, with typed `EnvironmentIssue`, `DiagnosticEvidence`, `RepairProposal`, `RepairAction`, `VerificationStep`, `ApprovalDecision`, `RepairResult`, `EnvironmentHistoryEntry`, risk/lifecycle statuses.
+- Reused existing agent runtime, terminal `runProcess`, `PathGuard`, workspace trust, `ToolPermissionRegistry`, `ApprovalService`, `redactSecrets`, persistence, `UiBridge`, `MessageRouter`. No duplicate terminal or approval system. Event-driven read-only diagnostics; no full-computer scan.
+- Modules: `EnvironmentScanner`, `DiagnosticEngine`, `RootCauseAnalyzer`, `RecommendationEngine`, `ApprovalManager`, `RepairExecutor`, `VerificationEngine`, `RollbackManager`, `DiagnosticHistoryStore`, `SelfHealingEngine`.
+- Doctors: Terminal, PATH, Runtime, Package, Git, Port/Server, Permission, Network, Project, AI Agent Tool. `AgentToolDoctor` integrated into `applyToolUpdate`.
+- Persistent `<globalStorage>/environment-health/history.json` schema v1, atomic write, `Memento` fallback, redaction, no secrets, caps, workspace scope, clear. Diagnostic memory remembers issues, repair attempts, success/failure, user decisions, verified fixes; previous verified fixes are hints only.
+- Repair safety: explicit approval; no silence-as-approval; narrow actions; structured argv `shell:false`; no LLM shell; timeouts/output caps; no admin; no security weakening; no unrelated changes; no process killing; no Git reset/clean/force; no lockfile/cache deletion; no global package install; captured before-state + rollback for supported PATH; `restartRequired`/`manualActionRequired`.
+- Verified outcomes only. Original operation re-run when read-only; otherwise manual. Failed repairs recorded and not reported as success. 
+- Windows user-PATH repair `set-user-path-entry` adds/removes one entry, preserves all existing/machine entries, reads user+machine PATH, writes only user scope, verifies, restart VS Code/terminal; `restore-user-path`.
+- **Environment Health** webview view + commands `orbit.environmentHealth`, `orbit.scanEnvironment`, `orbit.clearEnvironmentHealth`; sections overview/issues/repair/history/timeline; Apply Fix/technical/copy/dismiss; native VS Code approval; VS Code theme variables. No unrelated standalone app.
+- `orbit.selfHealing.*`: enabled, automaticDiagnostics, backgroundHealthChecks, notifications, detailLevel, approvalPreference, enabledModules.
+- `environmentHealthSnapshot`, `scanEnvironmentHealth`, `applyEnvironmentRepair`, `dismissEnvironmentIssue`, `clearEnvironmentHealth`.
+- Scenario tests for missing npm, incorrect PATH, port conflict, missing Python dependency, Git missing, permission denied, agent tool failure, failed repair, approval, safe commands, persistent redacted history. `npm run check`: **37 test files / 197 tests passed**.
+- Docs `docs/ENVIRONMENT_HEALTH.md`.
+
 ## 0.1.22
 
 **Production-grade persistent learning system.**

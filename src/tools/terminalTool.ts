@@ -108,6 +108,7 @@ export function runProcess(options: {
   cwd: string;
   signal: AbortSignal;
   timeoutMs: number;
+  env?: NodeJS.ProcessEnv;
 }): Promise<ProcessResult> {
   const executable = resolveExecutable(options.executable);
   const started = Date.now();
@@ -120,7 +121,7 @@ export function runProcess(options: {
 
     const child = spawn(executable, options.args, {
       cwd: options.cwd,
-      env: minimalEnv(),
+      env: minimalEnv(options.env),
       shell: false,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -221,7 +222,7 @@ function resolveExecutable(executable: string): string {
   return executable;
 }
 
-function minimalEnv(): NodeJS.ProcessEnv {
+function minimalEnv(extra?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const keys = [
     'PATH',
     'Path',
@@ -244,7 +245,8 @@ function minimalEnv(): NodeJS.ProcessEnv {
   ];
   const env: NodeJS.ProcessEnv = {};
   for (const key of keys) {
-    if (process.env[key] !== undefined) env[key] = process.env[key];
+    const value = extra?.[key] ?? process.env[key];
+    if (value !== undefined) env[key] = value;
   }
   return env;
 }

@@ -56,6 +56,19 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     controller.stop();
   });
 
+  register('orbit.environmentHealth', async () => {
+    await vscode.commands.executeCommand('orbit.environmentHealth.focus');
+  });
+
+  register('orbit.scanEnvironment', async () => {
+    if (!vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('enabled', true)) return;
+    await controller.scanEnvironmentHealth();
+  });
+
+  register('orbit.clearEnvironmentHealth', async () => {
+    await controller.clearEnvironmentHealth();
+  });
+
   register('orbit.clearConversation', async () => {
     const choice = await vscode.window.showWarningMessage(
       'Clear all Orbit Agent conversation history? Provider and model configuration will be kept.',

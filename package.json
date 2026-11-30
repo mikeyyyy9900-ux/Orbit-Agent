@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -36,7 +36,11 @@
     "onCommand:orbit.stop",
     "onCommand:orbit.clearConversation",
     "onCommand:orbit.importConfig",
-    "onCommand:orbit.exportConfig"
+    "onCommand:orbit.exportConfig",
+    "onView:orbit.environmentHealth",
+    "onCommand:orbit.environmentHealth",
+    "onCommand:orbit.scanEnvironment",
+    "onCommand:orbit.clearEnvironmentHealth"
   ],
   "contributes": {
     "viewsContainers": {
@@ -56,6 +60,13 @@
           "type": "webview",
           "icon": "media/orbit-activity.svg",
           "contextualTitle": "Orbit Agent"
+        },
+        {
+          "id": "orbit.environmentHealth",
+          "name": "Environment Health",
+          "type": "webview",
+          "icon": "media/orbit-activity.svg",
+          "contextualTitle": "Environment Health"
         }
       ]
     },
@@ -147,6 +158,23 @@
       {
         "command": "orbit.explainError",
         "title": "Orbit: Explain Error"
+      },
+      {
+        "command": "orbit.environmentHealth",
+        "title": "Open Environment Health",
+        "category": "Orbit Agent",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "orbit.scanEnvironment",
+        "title": "Scan Environment Health",
+        "category": "Orbit Agent",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orbit.clearEnvironmentHealth",
+        "title": "Clear Environment Health History",
+        "category": "Orbit Agent"
       }
     ],
     "menus": {
@@ -395,6 +423,70 @@
           "type": "object",
           "default": {},
           "description": "Per-skill overrides keyed by command name: { visibility: normal|off|user-invocable-only, modelInvocation: boolean, userInvocation: boolean, model: string, active: boolean, disableHooks: boolean }."
+        },
+        "orbit.selfHealing.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable self-healing environment diagnostics."
+        },
+        "orbit.selfHealing.automaticDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run read-only diagnostics when relevant development operations fail."
+        },
+        "orbit.selfHealing.backgroundHealthChecks": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow lightweight background health checks. System-changing repairs still require explicit approval."
+        },
+        "orbit.selfHealing.notifications": {
+          "type": "string",
+          "enum": [
+            "summary",
+            "detailed",
+            "off"
+          ],
+          "default": "summary",
+          "description": "Notification preferences for environment issues."
+        },
+        "orbit.selfHealing.detailLevel": {
+          "type": "string",
+          "enum": [
+            "minimal",
+            "normal",
+            "detailed"
+          ],
+          "default": "normal",
+          "description": "Diagnostic detail level."
+        },
+        "orbit.selfHealing.approvalPreference": {
+          "type": "string",
+          "enum": [
+            "always-for-system-changes",
+            "always",
+            "read-only-auto"
+          ],
+          "default": "always-for-system-changes",
+          "description": "System-changing repairs always require explicit approval; this controls UI preference only."
+        },
+        "orbit.selfHealing.enabledModules": {
+          "type": "array",
+          "default": [
+            "terminal-doctor",
+            "path-doctor",
+            "runtime-doctor",
+            "package-doctor",
+            "git-doctor",
+            "port-doctor",
+            "permission-doctor",
+            "network-doctor",
+            "project-doctor",
+            "agent-tool-doctor"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Enabled diagnostic modules."
         }
       }
     }

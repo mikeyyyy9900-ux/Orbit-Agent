@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { AgentViewProvider } from './views/agentViewProvider';
+import { EnvironmentHealthViewProvider } from './views/EnvironmentHealthViewProvider';
 import { MessageRouter } from './views/webviewMessageRouter';
 import { OrbitEditorPanel } from './views/editorPanel';
 import { UiBridge } from './application/uiBridge';
@@ -34,6 +35,13 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(AgentViewProvider.viewType, provider, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+  );
+
+  const environmentHealthProvider = new EnvironmentHealthViewProvider(router);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(EnvironmentHealthViewProvider.viewType, environmentHealthProvider, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
   );

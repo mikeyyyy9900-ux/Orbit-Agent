@@ -338,6 +338,29 @@ export class MessageRouter {
         return this.controller.listPlugins();
       }
 
+      case 'environmentHealthSnapshot':
+        return await this.controller.environmentHealthSnapshot();
+
+      case 'scanEnvironmentHealth':
+        return await this.controller.scanEnvironmentHealth();
+
+      case 'applyEnvironmentRepair': {
+        const issueId = requireString(params, 'issueId');
+        const proposalId = requireString(params, 'proposalId');
+        const approval = asRecord(params.approval);
+        return await this.controller.applyEnvironmentRepair(issueId, proposalId, approval as never);
+      }
+
+      case 'dismissEnvironmentIssue': {
+        const issueId = requireString(params, 'issueId');
+        await this.controller.dismissEnvironmentIssue(issueId);
+        return true;
+      }
+
+      case 'clearEnvironmentHealth':
+        await this.controller.clearEnvironmentHealth();
+        return true;
+
       case 'listLearnings':
         return await this.controller.listLearnings();
 

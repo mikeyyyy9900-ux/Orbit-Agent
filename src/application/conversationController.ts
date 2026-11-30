@@ -42,6 +42,7 @@ import { QuestionService } from './questionService';
 import type { ConversationStore } from '../storage/conversationStore';
 import type { MemoryStore } from '../storage/memoryStore';
 import { LearningStore, type LearningInput } from './learning/LearningStore';
+import { createSelfHealingEngine, type SelfHealingEngine, type ApprovalDecision, type EnvironmentEvent } from './selfHealing';
 import { abortLearning, toolLearning, userCorrectionLearning, verificationLearning } from './learning/LearningEngine';
 import type { LearningView } from '../shared/protocol';
 import { PathGuard } from '../security/pathGuard';
@@ -98,6 +99,8 @@ export class ConversationController {
   private readonly plugins = new PluginRegistry();
   private readonly marketplace: MarketplaceRegistry;
   private readonly learning: LearningStore;
+  private readonly selfHealing: SelfHealingEngine;
+  private selfHealingTimer?: NodeJS.Timeout;
   private learningBypass = false;
   private readonly skillHooks: SkillHookRunner;
   private activeSkill?: Skill;
@@ -143,6 +146,12 @@ export class ConversationController {
     this.executions = new ExecutionStore(context.workspaceState);
     this.marketplace = new MarketplaceRegistry(this.globalStorageRoot());
     this.learning = new LearningStore(context.globalState, path.join(this.globalStorageRoot(), 'learning'));
+    this.selfHealing = createSelfHealingEngine(context, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath);
+    if (vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('enabled', true) &&
+        vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('backgroundHealthChecks', false)) {
+      this.selfHealingTimer = setInterval(() => { void this.scanEnvironmentHealth().catch(() => undefined); }, 5 * 60_000);
+      context.subscriptions.push({ dispose: () => { if (this.selfHealingTimer) clearInterval(this.selfHealingTimer); } });
+    }
     this.skillHooks = new SkillHookRunner({
       approvals: this.approvals,
       disableShell: false,
@@ -1104,6 +1113,19 @@ export class ConversationController {
       // Use original args, not compacted UI args, so fingerprints match pre-tool checks.
       const input = toolLearning(tool, getWorkspaceInfo().root);
       if (input) this.recordLearning(input);
+      const selfHealingConfig = vscode.workspace.getConfiguration('orbit.selfHealing');
+      if (selfHealingConfig.get<boolean>('enabled', true) && selfHealingConfig.get<boolean>('automaticDiagnostics', true)) {
+        const notifications = selfHealingConfig.get<string>('notifications', 'summary');
+        void this.selfHealing.handleEvent(agentToolEvent(tool, getWorkspaceInfo().root))
+          .then((issues) => {
+            if (notifications !== 'off' && issues.length > 0) {
+              const detailed = selfHealingConfig.get<string>('detailLevel', 'normal') === 'detailed';
+              const suffix = detailed && issues[0].description ? ` — ${issues[0].description}` : '';
+              vscode.window.showWarningMessage(`Orbit Environment Health: ${issues[0].title}${suffix}`);
+            }
+          })
+          .catch(() => undefined);
+      }
     }
     if (tool.name === 'create_or_edit_file' || tool.name === 'apply_patch') {
       if (tool.status === 'running') this.captureBaselineForTool(tool);
@@ -1586,7 +1608,7 @@ export class ConversationController {
       roots.push({ root: path.join(workspace.root, '.orbit', 'plugins'), trusted: workspace.trusted });
       roots.push({ root: path.join(workspace.root, '.claude', 'plugins'), trusted: workspace.trusted });
     }
-    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.22'));
+    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.23'));
     await this.reloadSkills();
   }
 
@@ -1605,6 +1627,19 @@ export class ConversationController {
     const workspaceRoot = getWorkspaceInfo().root;
     return this.learning.list(workspaceRoot).map((item) => ({ ...item }));
   }
+
+  /** Self-healing development environment snapshot. */
+  async environmentHealthSnapshot() { return this.selfHealing.snapshot(); }
+
+  async scanEnvironmentHealth() { return this.selfHealing.scan(); }
+
+  async applyEnvironmentRepair(issueId: string, proposalId: string, approval: ApprovalDecision) {
+    return this.selfHealing.applyRepair(issueId, proposalId, approval);
+  }
+
+  async dismissEnvironmentIssue(issueId: string): Promise<void> { await this.selfHealing.dismiss(issueId); }
+
+  async clearEnvironmentHealth(): Promise<void> { await this.selfHealing.clearHistory(); }
 
   async forgetLearning(id: string): Promise<boolean> {
     const removed = await this.learning.forget(id);
@@ -1974,4 +2009,30 @@ function roleForAgent(agent: string | undefined): SpecialistRole {
   if (/review|audit/.test(name)) return 'REVIEWER';
   if (/research|docs/.test(name)) return 'RESEARCHER';
   return 'IMPLEMENTER';
+}
+
+function agentToolEvent(tool: ToolCallView, workspaceRoot?: string): EnvironmentEvent {
+  const args = tool.args ?? {};
+  const executable = typeof args.executable === 'string' ? args.executable : undefined;
+  const commandArgs = Array.isArray(args.args) ? args.args.filter((item): item is string => typeof item === 'string') : [];
+  const cwd = typeof args.cwd === 'string' ? args.cwd : workspaceRoot;
+  const command = executable ? { executable, args: commandArgs, cwd, stderr: tool.detail, readOnly: false } : undefined;
+  return {
+    type: 'agent-tool-failed',
+    timestamp: Date.now(),
+    message: tool.summary ?? tool.detail ?? `${tool.name} failed`,
+    tool: {
+      name: tool.name,
+      operation: tool.label,
+      error: tool.detail ?? tool.summary,
+      exitCode: typeof (args as { exitCode?: unknown }).exitCode === 'number' ? (args as { exitCode: number }).exitCode : undefined,
+      cwd,
+      timestamp: tool.endedAt ?? Date.now(),
+      retrySafe: tool.status === 'rejected' ? false : undefined,
+      args,
+    },
+    command,
+    path: tool.path,
+    workspaceRoot,
+  };
 }
