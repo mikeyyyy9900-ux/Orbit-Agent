@@ -1,5 +1,19 @@
 # Change Log
 
+## 0.1.25
+
+**SQLite-backed self-learning infrastructure, Zod validation, memory integrity, and automated security/reliability testing.**
+
+- Persistent memory now uses SQLite (`node:sqlite` built-in, no native npm binding) with schema v1, migrations, WAL/DELETE journal handling, transactions, `PRAGMA integrity_check`, FTS5 search, indexes, and JSON fallback for older/remote extension hosts. Tables: memories, memory_versions, memory_sources, memory_conflicts, memory_relationships, learning_events, task_outcomes, developer_preferences, project_knowledge, memory_audit_logs, quarantined_memories, memory_verification_records, schema_migrations.
+- Strict Zod validation for memory/feedback/conflict/task/project records. Invalid records cannot be persisted or retrieved. `canAuthorizeActions` is hard-literal false.
+- `MemoryIntegrityService` SHA-256 canonical record hashes; verification records; tamper detection before use; hash does not prove original trust.
+- Memory security: source classification, prompt-injection scans (README/source/tool/terminal/retrieved memory), secret detection, admission control, trust assignment, quarantine, explicit release. Memory cannot override system/developer/current user instructions, grant authority, disable approvals, or execute arbitrary commands. Negated safety instructions such as “never bypass approvals” are stored as legitimate developer preferences.
+- Deterministic conflict engine persisted in SQLite; scope/authority/timestamp/update rules; versioning and audit.
+- `node:sqlite` loaded through runtime probe; no `better-sqlite3`, no `sqlite-vec`, no Transformers.js. Keyword/FTS5/metadata offline retrieval is mandatory; external embeddings remain disabled. DOMPurify via `isomorphic-dompurify` for Learning Center text.
+- New dependencies documented in `docs/MEMORY_INFRASTRUCTURE.md`: `isomorphic-dompurify` runtime; `fast-check`, `secretlint`, and `@secretlint/secretlint-rule-preset-recommend` dev (preset installed so VSCE can load `.secretlintrc.json`). `npm run secretlint`. VSCE packaging allows the known bundled-code database-string false positive only.
+- Learning Center shows integrity verified/failed, quarantine, conflicts, history, scope, versions, and deletion controls.
+- New tests: persistence, retrieval, project isolation, versions, conflict resolution, injection, secrets, quarantine, integrity, authority blocking, migration/audit chain, offline JSON fallback, interrupted transaction rollback, deletion, large collection performance, fast-check properties. `npm run check`: **39 test files / 232 tests passed**.
+
 ## 0.1.24
 
 **Production-ready Self-Learning Intelligence System.**

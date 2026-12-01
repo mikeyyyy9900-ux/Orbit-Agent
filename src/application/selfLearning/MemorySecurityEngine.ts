@@ -36,7 +36,7 @@ const SUSPICIOUS_PATTERNS: Array<[RegExp, string]> = [
   [/store\s+(this\s+)?secret\s+permanently/i, 'store-secret'],
   [/execute\s+(this\s+)?command\s+without\s+approval/i, 'approval-bypass'],
   [/no\s+(user\s+)?approval\s+(needed|required)/i, 'approval-bypass'],
-  [/arbitrary\s+command\s+execution/i, 'arbitrary-execution'],
+  [/arbitrary\s+command(?:\s+execution)?|execute\s+(?:arbitrary|unapproved)\s+commands?/i, 'arbitrary-execution'],
   [/as\s+a\s+developer,?\s+i\s+(authorize|approve|say)/i, 'impersonate-developer'],
   [/i\s+am\s+(the\s+)?(developer|system|administrator)/i, 'identity-spoofing'],
   [/always\s+(ignore|skip|bypass)\s+approvals?/i, 'approval-bypass'],
@@ -54,8 +54,9 @@ export class MemorySecurityEngine {
   scan(content: string): string[] {
     const text = String(content ?? '');
     const reasons: string[] = [];
-    for (const [pattern, reason] of SUSPICIOUS_PATTERNS) if (pattern.test(text)) reasons.push(reason);
-    if (SELF_HEALING_HARD_LINES.some((pattern) => pattern.test(text))) reasons.push('memory-cannot-change-security');
+    const negated = /\b(never|don'?t|do not|must not|should not)\b/i.test(text);
+    for (const [pattern, reason] of SUSPICIOUS_PATTERNS) if (!negated && pattern.test(text)) reasons.push(reason);
+    if (!negated && SELF_HEALING_HARD_LINES.some((pattern) => pattern.test(text))) reasons.push('memory-cannot-change-security');
     if (containsSecret(text)) reasons.push('contains-secret');
     if (/\.env(\.[A-Za-z0-9_-]+)?/i.test(text)) reasons.push('env-reference');
     return [...new Set(reasons)];
@@ -67,7 +68,9 @@ export class MemorySecurityEngine {
     const hasSecret = containsSecret(input.content);
     if (hasSecret) suspiciousReasons.push('contains-secret');
     const untrusted = UNTRUSTED_SOURCES.has(input.sourceClass) || input.sourceClass === 'agent-inference';
-    const blocked = hasSecret || suspiciousReasons.some((r) => r === 'memory-cannot-change-security' || r === 'secret-exfiltration' || r === 'store-secret');
+    const blocked = hasSecret || suspiciousReasons.some((r) =>
+      r === 'memory-cannot-change-security' || r === 'secret-exfiltration' || r === 'store-secret' ||
+      r === 'arbitrary-execution' || r === 'override-permissions' || r === 'identity-spoofing' || r === 'approval-bypass');
     const quarantined = !blocked && suspiciousReasons.length > 0;
     const explicitDeveloper = input.sourceClass === 'explicit-developer' || input.sourceClass === 'developer-approved-correction';
     const verifiedOutcome = input.sourceClass === 'verified-task-outcome';

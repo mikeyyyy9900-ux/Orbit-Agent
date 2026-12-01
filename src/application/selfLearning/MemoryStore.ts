@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { MemoryAuditEntry, SelfLearningMemory } from './types';
+import type { FeedbackEvent, MemoryAuditEntry, MemoryConflict, MemoryScope, ProjectKnowledge, SelfLearningMemory, TaskOutcome } from './types';
+import type { MemoryStorage } from './MemoryStorage';
 import { canonicalJson, sha256, stableId } from './sanitize';
 
 const SCHEMA_VERSION = 1;
@@ -8,15 +9,17 @@ const MAX_MEMORIES = 1_000;
 const MAX_AUDIT = 2_000;
 
 /** Replaceable persistent local store. No secrets. Atomic + read-back + immutable audit. */
-export class SelfLearningMemoryStore {
+export class SelfLearningMemoryStore implements MemoryStorage {
   private readonly file?: string;
   private readonly auditFile?: string;
+  private readonly learningEventsFile?: string;
   private mutationQueue: Promise<unknown> = Promise.resolve();
 
   constructor(storageRoot?: string) {
     if (storageRoot) {
       this.file = path.join(storageRoot, 'memory.json');
       this.auditFile = path.join(storageRoot, 'audit.jsonl');
+      this.learningEventsFile = path.join(storageRoot, 'learning-events.jsonl');
     }
   }
 
@@ -81,6 +84,21 @@ export class SelfLearningMemoryStore {
     }
     return record;
   }
+
+  search(query: string, scope?: MemoryScope, limit = 100): SelfLearningMemory[] {
+    const tokens = query.toLowerCase().split(/\W+/).filter((token) => token.length > 2);
+    return this.list().filter((memory) => memory.securityStatus === 'active' || memory.securityStatus === 'safe')
+      .filter((memory) => !scope || memory.scope.type === 'global' || (memory.scope.repositoryId ?? memory.scope.workspaceId ?? memory.scope.projectRoot ?? '') === (scope.repositoryId ?? scope.workspaceId ?? scope.projectRoot ?? ''))
+      .filter((memory) => tokens.length === 0 || tokens.some((token) => `${memory.content} ${memory.statement} ${memory.tags.join(' ')}`.toLowerCase().includes(token)))
+      .slice(0, Math.max(1, limit));
+  }
+
+  async replaceAll(memories: SelfLearningMemory[]): Promise<void> { return this.enqueue(async () => { this.write(memories.slice(0, MAX_MEMORIES)); }); }
+  async appendLearningEvent(event: FeedbackEvent): Promise<void> { if (this.learningEventsFile) { fs.mkdirSync(path.dirname(this.learningEventsFile), { recursive: true }); fs.appendFileSync(this.learningEventsFile, `${JSON.stringify(event)}\n`); } }
+  async saveTaskOutcome(_outcome: TaskOutcome): Promise<void> { /* JSON fallback; task outcomes are represented as episodic memories. */ }
+  async saveConflict(_conflict: MemoryConflict): Promise<void> { /* JSON fallback; conflicts are derived. */ }
+  async saveProjectKnowledge(_knowledge: ProjectKnowledge): Promise<void> { /* JSON fallback; project knowledge is represented as project memories. */ }
+  close(): void { /* no handle */ }
 
   private read(): { version: number; memories: SelfLearningMemory[] } {
     if (!this.file) return { version: SCHEMA_VERSION, memories: [] };

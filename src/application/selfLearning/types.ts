@@ -223,6 +223,8 @@ export type LearningCenterSnapshot = {
   knowledgeUpdates: number;
   suspiciousMemories: number;
   quarantinedMemories: number;
+  integrityVerified: number;
+  integrityFailed: number;
   conflicts: MemoryConflict[];
   memories: SelfLearningMemory[];
   history: MemoryAuditEntry[];

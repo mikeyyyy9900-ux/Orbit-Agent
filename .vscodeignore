@@ -19,3 +19,12 @@ tailwind.config.js
 postcss.config.js
 package-lock.json
 .gitignore
+.secretlintignore
+.secretlintrc.json
+package.log
+check.log
+graft/**
+learning/**
+self-learning/**
+environment-health/**
+text_typescript_*.json

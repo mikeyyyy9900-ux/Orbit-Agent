@@ -1,6 +1,6 @@
 import { ConfidenceEvaluator } from './ConfidenceEvaluator';
 import { MemoryConflictResolutionEngine } from './MemoryConflictResolutionEngine';
-import { SelfLearningMemoryStore } from './MemoryStore';
+import type { MemoryStorage } from './MemoryStorage';
 import { MemoryRetriever, type RetrievalOptions, type RetrievalResult } from './MemoryRetriever';
 import { MemorySecurityEngine } from './MemorySecurityEngine';
 import { sanitizeMemoryText, stableId } from './sanitize';
@@ -38,7 +38,7 @@ export interface RememberInput {
 
 export class MemoryManager {
   constructor(
-    readonly store: SelfLearningMemoryStore,
+    readonly store: MemoryStorage,
     private readonly security = new MemorySecurityEngine(),
     private readonly confidence = new ConfidenceEvaluator(),
     private readonly retriever = new MemoryRetriever(),
@@ -146,6 +146,7 @@ export class MemoryManager {
     const scope: MemoryScope = { type: 'task', taskId: analyzed.taskId, projectRoot: analyzed.workspaceRoot };
     const sourceClass: MemorySourceClass = analyzed.verifiedSuccess ? 'verified-task-outcome' : 'agent-inference';
     const created: SelfLearningMemory[] = [];
+    await this.store.saveTaskOutcome(analyzed);
     const episode = await this.remember({
       content: `Task outcome ${analyzed.outcome}: ${analyzed.taskRequest}. ${(analyzed.verificationEvidence ?? []).join('; ')}`,
       statement: `${analyzed.verifiedSuccess ? 'Verified' : 'Unverified'} ${analyzed.outcome} task: ${analyzed.taskRequest}`,
@@ -177,7 +178,8 @@ export class MemoryManager {
   }
 
   async retrieve(query: string, scope: MemoryScope, options: RetrievalOptions = {}): Promise<RetrievalResult> {
-    return this.retriever.retrieve(query, this.store.list(), scope, options);
+    const candidates = this.store.search(query, scope, Math.max(100, (options.limit ?? 8) * 8));
+    return this.retriever.retrieve(query, candidates, scope, options);
   }
 
   async recordUsage(memoryId: string, helped: boolean): Promise<void> {

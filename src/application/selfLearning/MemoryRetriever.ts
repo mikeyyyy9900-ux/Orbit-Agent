@@ -47,7 +47,8 @@ export class MemoryRetriever {
     for (const entry of keywordScored) combined.set(entry.memory.id, (combined.get(entry.memory.id) ?? 0) + entry.score);
     for (const entry of semanticScored.filter((entry) => entry.score >= 0.1)) combined.set(entry.memory.id, (combined.get(entry.memory.id) ?? 0) + entry.score * 0.75);
 
-    const ranked = [...combined.entries()].filter(([, base]) => base >= 0.05).map(([id, base]) => {
+    const keywordIds = new Set(keywordScored.map((entry) => entry.memory.id));
+    const ranked = [...combined.entries()].filter(([id, base]) => base >= 0.05 && (keywordIds.has(id) || base >= 0.5)).map(([id, base]) => {
       const memory = candidates.find((item) => item.id === id)!;
       const check = this.security.evaluateRetrieval(memory, scopeToUse);
       const score = base
@@ -89,10 +90,21 @@ export class MemoryRetriever {
   }
 }
 
+const STOP_WORDS = new Set(['which','that','this','with','from','does','used','using','for','are','was','what','when','the','and','you','your','our','here','have','can','should','use','has','had']);
+function normalizeToken(token: string): string {
+  const lower = token.toLowerCase();
+  if (lower === 'uses' || lower === 'used' || lower === 'using') return 'use';
+  if (lower === 'tests' || lower === 'testing' || lower === 'tested') return 'test';
+  if (lower.endsWith('ies')) return `${lower.slice(0, -3)}y`;
+  if (lower.endsWith('s') && lower.length > 3) return lower.slice(0, -1);
+  return lower;
+}
+function relevantTokens(text: string): string[] {
+  return tokenize(text).map(normalizeToken).filter((token) => token.length > 2 && !STOP_WORDS.has(token));
+}
 function keywordScore(query: string, memory: SelfLearningMemory): number {
-  const queryTokens = tokenize(query); if (queryTokens.length === 0) return memory.importance * 0.1;
-  const haystack = tokenize(`${memory.statement} ${memory.content} ${memory.tags.join(' ')}`);
-  const set = new Set(haystack);
+  const queryTokens = relevantTokens(query); if (queryTokens.length === 0) return memory.importance * 0.1;
+  const set = new Set(relevantTokens(`${memory.statement} ${memory.content} ${memory.tags.join(' ')}`));
   const overlap = queryTokens.filter((token) => set.has(token)).length;
   const phrase = normalizeText(memory.content).includes(normalizeText(query)) ? 0.5 : 0;
   return overlap / queryTokens.length + phrase;

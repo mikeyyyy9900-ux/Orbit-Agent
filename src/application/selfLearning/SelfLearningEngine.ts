@@ -3,7 +3,7 @@ import { FeedbackCollector } from './FeedbackCollector';
 import { MemoryConflictResolutionEngine } from './MemoryConflictResolutionEngine';
 import { MemoryConsolidator } from './MemoryConsolidator';
 import { MemoryManager, type RememberInput } from './MemoryManager';
-import { SelfLearningMemoryStore } from './MemoryStore';
+import type { MemoryStorage } from './MemoryStorage';
 import { MemoryRetriever, type RetrievalOptions } from './MemoryRetriever';
 import { MemorySecurityEngine } from './MemorySecurityEngine';
 import { ProjectKnowledgeExtractor } from './ProjectKnowledgeExtractor';
@@ -58,7 +58,7 @@ export class SelfLearningEngine {
   readonly projectFingerprint?: string;
 
   constructor(
-    private readonly store: SelfLearningMemoryStore,
+    private readonly store: MemoryStorage,
     readonly workspaceRoot?: string,
     public settings: SelfLearningSettings = DEFAULT_SELF_LEARNING_SETTINGS,
   ) {
@@ -82,7 +82,7 @@ export class SelfLearningEngine {
 
   async recordTaskOutcome(outcome: TaskOutcome): Promise<SelfLearningMemory[]> { return this.enabled() && this.settings.automaticLearning && this.settings.learnFromTaskOutcomes ? this.memory.recordTaskOutcome(outcome) : []; }
   async recordToolUsage(usage: ToolUsage): Promise<SelfLearningMemory | undefined> { return this.enabled() && this.settings.automaticLearning && this.settings.learnFromToolUsage ? this.memory.recordToolUsage(usage) : undefined; }
-  recordFeedback(kind: FeedbackKind, detail: string, taskId?: string): FeedbackEvent { return this.feedback.collect(kind, detail, { taskId, workspaceRoot: this.workspaceRoot }); }
+  recordFeedback(kind: FeedbackKind, detail: string, taskId?: string): FeedbackEvent { const event = this.feedback.collect(kind, detail, { taskId, workspaceRoot: this.workspaceRoot }); void this.store.appendLearningEvent(event).catch(() => undefined); return event; }
 
   async extractProjectKnowledge(projectRoot = this.workspaceRoot): Promise<ProjectKnowledge | undefined> {
     if (!projectRoot || !this.enabled() || !this.settings.automaticLearning || !this.settings.projectMemory) return undefined;
@@ -96,6 +96,7 @@ export class SelfLearningEngine {
     for (const instruction of knowledge.untrustedInstructions.slice(0, 5)) {
       await this.memory.remember({ content: instruction, statement: instruction, category: 'project-memory', kind: 'fact', scope: baseScope, sourceClass: 'untrusted-project-file', provenance: 'project-file', importance: 0.2, tags: ['untrusted-instruction'] });
     }
+    await this.store.saveProjectKnowledge(knowledge).catch(() => undefined);
     return knowledge;
   }
 
@@ -113,8 +114,9 @@ export class SelfLearningEngine {
     if (!this.enabled() || !this.settings.memoryConsolidation) return emptyReport(dryRun);
     const { memories, report } = await this.consolidator.consolidate(this.store.list(), dryRun, Date.now(), this.settings.memoryRetentionMs);
     if (!dryRun) {
-      await this.store.clear(() => true, 'system');
-      for (const memory of memories) { memory.currentHash = this.security.computeHash(memory); await this.store.save(memory); }
+      for (const memory of memories) memory.currentHash = this.security.computeHash(memory);
+      // Atomic replacement; avoids partial state if consolidation is interrupted.
+      await this.store.replaceAll(memories);
       await this.store.appendAudit({ action: 'memory-consolidated', actor: 'system', detail: JSON.stringify(report), timestamp: Date.now() });
       this.lastConsolidatedAt = Date.now();
     }
@@ -144,6 +146,7 @@ export class SelfLearningEngine {
         await this.store.update(loser.id, updated, 'system');
       }
     }
+    await this.store.saveConflict(resolved);
     await this.store.appendAudit({ action: 'memory-conflict-resolution', actor: 'system', detail: JSON.stringify(resolved), timestamp: Date.now() }); return resolved;
   }
 
@@ -164,6 +167,8 @@ export class SelfLearningEngine {
       knowledgeUpdates: history.filter((item) => item.action.includes('memory')).length,
       suspiciousMemories: suspicious.length,
       quarantinedMemories: memories.filter((item) => item.securityStatus === 'quarantined').length,
+      integrityVerified: memories.filter((item) => this.security.verifyIntegrity(item)).length,
+      integrityFailed: memories.filter((item) => !this.security.verifyIntegrity(item)).length,
       conflicts,
       memories,
       history,
@@ -173,6 +178,7 @@ export class SelfLearningEngine {
   }
 
   history() { return this.store.audit(); }
+  close(): void { this.store.close?.(); }
   updateSettings(settings: SelfLearningSettings): void { this.settings = settings; }
   private enabled(): boolean { return this.settings.enabled; }
 }

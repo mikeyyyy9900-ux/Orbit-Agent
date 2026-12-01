@@ -44,7 +44,7 @@ import type { MemoryStore } from '../storage/memoryStore';
 import { LearningStore, type LearningInput } from './learning/LearningStore';
 import { createSelfHealingEngine, type SelfHealingEngine, type ApprovalDecision, type EnvironmentEvent } from './selfHealing';
 import { DEFAULT_SELF_LEARNING_SETTINGS, SelfLearningEngine } from './selfLearning/SelfLearningEngine';
-import { SelfLearningMemoryStore } from './selfLearning/MemoryStore';
+import { createSelfLearningMemoryStore } from './selfLearning/createMemoryStore';
 import type { MemoryScope, SelfLearningMemory, TaskOutcome } from './selfLearning/types';
 import { abortLearning, toolLearning, userCorrectionLearning, verificationLearning } from './learning/LearningEngine';
 import type { LearningView } from '../shared/protocol';
@@ -153,15 +153,16 @@ export class ConversationController {
     this.selfHealing = createSelfHealingEngine(context, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath);
     const learningRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     this.selfLearning = new SelfLearningEngine(
-      new SelfLearningMemoryStore(path.join(this.globalStorageRoot(), 'self-learning')),
+      createSelfLearningMemoryStore(this.globalStorageRoot()),
       learningRoot,
       selfLearningSettings(),
     );
     void this.selfLearning.extractProjectKnowledge(learningRoot).catch(() => undefined);
+    context.subscriptions?.push({ dispose: () => this.selfLearning.close() });
     if (vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('enabled', true) &&
         vscode.workspace.getConfiguration('orbit.selfHealing').get<boolean>('backgroundHealthChecks', false)) {
       this.selfHealingTimer = setInterval(() => { void this.scanEnvironmentHealth().catch(() => undefined); }, 5 * 60_000);
-      context.subscriptions.push({ dispose: () => { if (this.selfHealingTimer) clearInterval(this.selfHealingTimer); } });
+      context.subscriptions?.push({ dispose: () => { if (this.selfHealingTimer) clearInterval(this.selfHealingTimer); } });
     }
     this.skillHooks = new SkillHookRunner({
       approvals: this.approvals,
@@ -1692,7 +1693,7 @@ export class ConversationController {
       roots.push({ root: path.join(workspace.root, '.orbit', 'plugins'), trusted: workspace.trusted });
       roots.push({ root: path.join(workspace.root, '.claude', 'plugins'), trusted: workspace.trusted });
     }
-    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.24'));
+    await this.plugins.discover(roots, String(this.context.extension.packageJSON.version ?? '0.1.25'));
     await this.reloadSkills();
   }
 
