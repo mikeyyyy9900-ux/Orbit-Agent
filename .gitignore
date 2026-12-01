@@ -8,8 +8,8 @@ out/
 .tmp/
 .vscode-test/
 
-# Packaged extensions and local logs
-*.vsix
+# Packaged extensions are versioned release artifacts and intentionally committed.
+# Local logs are ignored.
 *.log
 
 # Local scratch files
