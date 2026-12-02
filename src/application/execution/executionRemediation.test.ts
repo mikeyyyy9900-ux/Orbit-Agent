@@ -10,6 +10,7 @@ import {
 import { ExecutionRecorder } from './executionRecorder';
 import { ExecutionStore } from './executionStore';
 import { bindTool } from '../../tools/toolHelpers';
+import { ProviderError } from '../../shared/errors';
 import { z } from 'zod';
 
 function tracker(overrides = {}) {
@@ -73,6 +74,31 @@ describe('pre-operation execution budgets', () => {
     });
     const result = await (tool as unknown as { execute: (input: unknown, ctx?: unknown) => Promise<{ success: boolean }> }).execute({ command: 'echo hi' }, {});
     expect(result.success).toBe(false);
+    expect(sideEffect).not.toHaveBeenCalled();
+  });
+});
+
+describe('cancellation', () => {
+  it('cancellation while awaiting approval does not execute the tool afterward', async () => {
+    const sideEffect = vi.fn(async () => ({ ok: true }));
+    const controller = new AbortController();
+    const emitTool = vi.fn();
+    const tool = bindTool({
+      name: 'write_test_file',
+      description: 'test',
+      parameters: z.object({ path: z.string() }),
+      label: 'Write',
+      runtime: { emitTool, signal: controller.signal } as never,
+      run: async (_args, _progress, runtime) => {
+        await Promise.resolve();
+        if (runtime.signal.aborted) throw new ProviderError('cancelled', 'cancelled before side effect');
+        await sideEffect();
+        return { ok: true };
+      },
+    });
+    const pending = (tool as unknown as { execute: (input: unknown, ctx?: unknown) => Promise<{ success: boolean }> }).execute({ path: 'a' }, {});
+    controller.abort();
+    await expect(pending).rejects.toBeInstanceOf(ProviderError);
     expect(sideEffect).not.toHaveBeenCalled();
   });
 });

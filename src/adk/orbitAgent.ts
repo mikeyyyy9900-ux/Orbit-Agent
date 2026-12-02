@@ -6,6 +6,7 @@ import {
   StreamingMode,
   createEvent,
   getFunctionCalls,
+  ToolCallIntegrityPlugin,
   type Event as AdkEvent,
 } from '@google/adk';
 import { DurableSessionService } from './DurableSessionService';
@@ -120,9 +121,12 @@ export class OrbitAgentRuntime {
   /** When set, durable sessions are keyed by conversation and not deleted per run. */
   private readonly durableSessions: boolean;
 
-  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine(), options?: { sessionStorageFile?: string }) {
+  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine(), options?: { sessionStorageFile?: string; sessionService?: InMemorySessionService; durableSessions?: boolean }) {
     this.executionEngine = executionEngine;
-    if (options?.sessionStorageFile) {
+    if (options?.sessionService) {
+      this.sessionService = options.sessionService;
+      this.durableSessions = options.durableSessions ?? true;
+    } else if (options?.sessionStorageFile) {
       this.sessionService = new DurableSessionService(options.sessionStorageFile);
       this.durableSessions = true;
     } else {
@@ -363,6 +367,9 @@ export class OrbitAgentRuntime {
         appName: APP_NAME,
         agent,
         sessionService: this.sessionService,
+        // Cryptographic tool-call integrity on the shared session; host gateway
+        // remains the authority for permission/budget/approval.
+        plugins: [new ToolCallIntegrityPlugin({ secretKey: crypto.randomBytes(32) })],
       });
 
       const userContent = buildUserContent(currentText, params.attachments, params.model, params.onWarnings);

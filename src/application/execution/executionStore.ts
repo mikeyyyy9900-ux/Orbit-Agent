@@ -25,7 +25,7 @@ export class ExecutionStore {
 
   resumable(conversationId?: string): ExecutionRecord[] {
     return this.list().filter((record) =>
-      !['COMPLETED', 'FAILED', 'CANCELLED'].includes(record.state) &&
+      !['COMPLETED','COMPLETED_VERIFIED','COMPLETED_UNVERIFIED','FAILED','CANCELLED'].includes(record.state) &&
       (!conversationId || record.conversationId === conversationId),
     );
   }
@@ -40,7 +40,7 @@ export class ExecutionStore {
    * of appearing to still be running. No provider request is replayed.
    */
   async recoverInterrupted(): Promise<number> {
-    const stale = this.list().filter((record) => !['COMPLETED', 'FAILED', 'CANCELLED', 'PAUSED', 'BLOCKED'].includes(record.state));
+    const stale = this.list().filter((record) => !['COMPLETED','COMPLETED_VERIFIED','COMPLETED_UNVERIFIED','FAILED','CANCELLED','PAUSED','BLOCKED'].includes(record.state));
     if (stale.length === 0) return 0;
     const now = Date.now();
     for (const record of stale) {

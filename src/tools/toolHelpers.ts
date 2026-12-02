@@ -8,6 +8,7 @@ import { redactSecrets } from '../security/redaction';
 import type { ApprovalService } from '../application/approvalService';
 import { toolArgsFingerprint } from '../application/learning/LearningEngine';
 import type { ToolError, ToolResult, ToolRuntime } from './types';
+import { ToolExecutionGateway } from './ToolExecutionGateway';
 
 export interface ToolProgress {
   view: ToolCallView;
@@ -60,19 +61,20 @@ export function bindTool<S extends AnyZodObject>(options: {
         if (runtime.signal.aborted) {
           throw new ProviderError('cancelled', 'The request was cancelled before the tool ran.');
         }
-        // Pre-execution host budget admission. A rejected invocation is still
-        // reported as a tool event, but it never performs filesystem/process work.
-        const budgetDenial = runtime.canStartToolCall?.(options.name);
-        if (budgetDenial) {
-          update({ status: 'error', endedAt: Date.now(), detail: budgetDenial, summary: 'Budget denied' });
-          return { success: false, error: { code: 'budget-exceeded', message: budgetDenial, retryable: false } };
-        }
-        // Skill restrictions are an upper bound; host permission checks below
-        // remain authoritative.
-        if (runtime.disallowedTools?.includes(options.name)) {
-          const reason = `Tool ${options.name} is disabled by the active skill.`;
-          update({ status: 'error', endedAt: Date.now(), detail: reason, summary: 'Denied' });
-          return { success: false, error: { code: 'permission-denied', message: reason, retryable: false } };
+        // Single ordered admission boundary (cancellation -> budget -> skill ->
+        // permission) applied before any side effect; never grants anything.
+        const admission = new ToolExecutionGateway(runtime.toolPermissions).admit(options.name, runtime);
+        if (!admission.allowed) {
+          if (admission.deniedBy === 'cancelled') throw new ProviderError('cancelled', admission.reason ?? 'The request was cancelled.');
+          if (admission.deniedBy === 'budget') {
+            update({ status: 'error', endedAt: Date.now(), detail: admission.reason, summary: 'Budget denied' });
+            return { success: false, error: { code: 'budget-exceeded', message: admission.reason ?? 'Budget exceeded.', retryable: false } };
+          }
+          if (admission.deniedBy === 'skill') {
+            update({ status: 'error', endedAt: Date.now(), detail: admission.reason, summary: 'Denied' });
+            return { success: false, error: { code: 'permission-denied', message: admission.reason ?? `Tool ${options.name} is disabled.`, retryable: false } };
+          }
+          throw new OrbitError('permission-denied', admission.reason ?? `Tool ${options.name} is not permitted.`);
         }
         const pre = runtime.skillHook
           ? await runtime.skillHook('PreToolUse', options.name, input as Record<string, unknown>)
@@ -80,19 +82,6 @@ export function bindTool<S extends AnyZodObject>(options: {
         if (pre.length) {
           hookNotes.push(...pre);
           update({ detail: hookNotes.join('\n') });
-        }
-        // Host-enforced capability gate. Approval is still requested by the
-        // tool implementation that performs the side effect.
-        if (runtime.toolPermissions) {
-          const decision = runtime.toolPermissions.check(options.name, {
-            mode: runtime.mode,
-            workspaceTrusted: runtime.workspaceTrusted,
-            terminalEnabled: runtime.enableTerminal,
-            networkEnabled: runtime.enableNetworkTools,
-          });
-          if (!decision.allowed) {
-            throw new OrbitError('permission-denied', decision.reason ?? `Tool ${options.name} is not permitted.`);
-          }
         }
         // Persistent lessons from earlier runs. Blocks exact repeats of
         // rejected/cancelled/looped actions; warnings stay advisory.

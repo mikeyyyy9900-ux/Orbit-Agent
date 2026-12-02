@@ -802,7 +802,7 @@ export class ConversationController {
             message: `Completed with ${verification.unverifiedBehavior.length} unverified item(s): ${verification.unverifiedBehavior.slice(0, 2).join('; ')}`,
           });
         }
-        this.setExecutionState('COMPLETED');
+        this.setExecutionState(unverified ? 'COMPLETED_UNVERIFIED' : 'COMPLETED_VERIFIED');
       }
       this.recordModelDiagnostics(model, true, startedAt);
       await this.activeExecution?.persist();
@@ -1548,7 +1548,7 @@ export class ConversationController {
       durationMs: Math.max(0, record.updatedAt - record.createdAt),
       toolCallCount: record.toolCalls.length,
       recoveryAttempts: record.recoveryAttempts,
-      resumable: !['COMPLETED', 'FAILED', 'CANCELLED'].includes(record.state),
+      resumable: !['COMPLETED', 'COMPLETED_VERIFIED', 'COMPLETED_UNVERIFIED', 'FAILED', 'CANCELLED'].includes(record.state),
       verification: verification
         ? {
             passed: verification.passedCriteria.length,

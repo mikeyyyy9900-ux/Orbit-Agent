@@ -9,6 +9,8 @@ import { UiBridge } from './application/uiBridge';
 import { ConfigService } from './application/configService';
 import { ConversationController } from './application/conversationController';
 import { OrbitAgentRuntime } from './adk/orbitAgent';
+import { SqliteSessionService } from './adk/SqliteSessionService';
+import { DurableSessionService } from './adk/DurableSessionService';
 import { ConfigStore } from './storage/configStore';
 import { ConversationStore } from './storage/conversationStore';
 import { MemoryStore } from './storage/memoryStore';
@@ -21,9 +23,16 @@ export function activate(context: vscode.ExtensionContext): void {
   const secrets = new SecretService(context.secrets);
   const bridge = new UiBridge();
   const configService = new ConfigService(context, configStore, conversationStore, secrets);
-  const runtime = new OrbitAgentRuntime(undefined, {
-    sessionStorageFile: path.join(context.globalStorageUri.fsPath, 'adk-sessions.json'),
-  });
+  // Prefer SQLite ADK session persistence; fall back to durable JSON when
+  // node:sqlite is unavailable. Both are local; no hosted session dependency.
+  const sessionStorageRoot = context.globalStorageUri.fsPath;
+  let sessionService: import('@google/adk').InMemorySessionService;
+  try {
+    sessionService = new SqliteSessionService(path.join(sessionStorageRoot, 'adk-sessions.sqlite'));
+  } catch {
+    sessionService = new DurableSessionService(path.join(sessionStorageRoot, 'adk-sessions.json'));
+  }
+  const runtime = new OrbitAgentRuntime(undefined, { sessionService, durableSessions: true });
   const memoryStore = new MemoryStore(context.globalState, path.join(context.globalStorageUri.fsPath, 'memory'));
   const controller = new ConversationController(
     context,

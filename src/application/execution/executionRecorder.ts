@@ -97,7 +97,7 @@ export class ExecutionRecorder {
       ...(relatedOperation ? { relatedOperation: relatedOperation.slice(0, 200) } : {}),
       ...(checkpointId ? { checkpointId } : {}),
     });
-    if (to === 'COMPLETED') this.emit({ type: 'TASK_COMPLETED', ...this.correlation(), timestamp: Date.now() });
+    if (to === 'COMPLETED' || to === 'COMPLETED_VERIFIED' || to === 'COMPLETED_UNVERIFIED') this.emit({ type: 'TASK_COMPLETED', ...this.correlation(), timestamp: Date.now() });
     if (to === 'CANCELLED') this.emit({ type: 'TASK_CANCELLED', ...this.correlation(), timestamp: Date.now() });
   }
 
