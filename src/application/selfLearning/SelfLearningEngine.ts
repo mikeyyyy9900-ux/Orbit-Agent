@@ -102,7 +102,7 @@ export class SelfLearningEngine {
 
   async retrieve(query: string, taskId?: string, options: RetrievalOptions = {}): Promise<Awaited<ReturnType<MemoryRetriever['retrieve']>>> {
     if (!this.enabled() || !this.settings.memoryRetrieval) return { memories: [], context: '', blocked: 0, conflictsResolved: 0 };
-    return this.memory.retrieve(query, this.scope('workspace', taskId), { semantic: this.settings.semanticSearch, limit: this.settings.maxRetrievedMemories, tokenBudget: this.settings.memoryTokenBudget, ...options });
+    return this.memory.retrieve(query, this.scope('workspace', taskId), { semantic: this.settings.semanticSearch, limit: this.settings.maxRetrievedMemories, tokenBudget: this.settings.memoryTokenBudget, quarantineSuspicious: this.settings.quarantineSuspicious, ...options });
   }
 
   async plan(task: string, availableTools: string[] = [], knownRestrictions: string[] = [], taskId?: string, retrieval?: RetrievalResult): Promise<AdaptiveExecutionPlan> {

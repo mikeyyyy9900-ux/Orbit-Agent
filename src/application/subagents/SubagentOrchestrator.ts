@@ -37,7 +37,7 @@ export class SubagentOrchestrator {
     return results;
   }
 
-  async runOne(task: SubagentTask, ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode; contextAccounting?: ContextAccountingService; promptCacheRegistry?: PromptCacheRegistry; parentExecutionId?: string; promptCacheKey?: string }): Promise<SubagentResult> {
+  async runOne(task: SubagentTask, ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode; contextAccounting?: ContextAccountingService; promptCacheRegistry?: PromptCacheRegistry; parentExecutionId?: string; promptCacheKey?: string; budgetTracker?: { recordModelRequest: (count?: number) => void } }): Promise<SubagentResult> {
     const sessionService = new InMemorySessionService();
     const subagentId = `sub-${crypto.randomBytes(4).toString('hex')}`;
     const sessionId = `${subagentId}-session`;
@@ -56,6 +56,7 @@ export class SubagentOrchestrator {
         promptCacheKey: capability?.promptCacheKey ? `${ctx.promptCacheKey ?? ''}:${task.taskId}` : undefined,
         onUsage: (usage) => {
           lastUsage = usage;
+          ctx.budgetTracker?.recordModelRequest();
           ctx.contextAccounting?.record({
             ...usage,
             contextWindowTokens: usage.contextWindowTokens ?? llmModel.contextWindowTokens,

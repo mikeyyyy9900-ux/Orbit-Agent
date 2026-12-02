@@ -12,6 +12,8 @@ export interface RetrievalOptions {
   categories?: SelfLearningMemory['category'][];
   scope?: MemoryScope;
   currentExplicitUserInstruction?: string;
+  /** When true, suspicious (prompt-injection) memories are excluded even if not yet quarantined. */
+  quarantineSuspicious?: boolean;
 }
 
 export interface RetrievedMemory { memory: SelfLearningMemory; score: number; factualContext: boolean; behavioralInstruction: boolean; }
@@ -34,6 +36,7 @@ export class MemoryRetriever {
       if (memory.securityStatus !== 'active' && memory.securityStatus !== 'safe') { blocked += 1; return false; }
       const check = this.security.evaluateRetrieval(memory, scopeToUse);
       if (!check.allowed) { blocked += 1; return false; }
+      if (options.quarantineSuspicious && this.security.detectPoisoning([memory]).length > 0) { blocked += 1; return false; }
       return sameProjectIsolation(memory.scope, scopeToUse);
     });
 

@@ -154,8 +154,31 @@ export const ProjectKnowledgeSchema = z.object({
 }).strict();
 
 export function safeParseMemory(value: unknown): { ok: true; memory: SelfLearningMemory } | { ok: false; error: string } {
-  const result = SelfLearningMemorySchema.safeParse(value);
+  const result = SelfLearningMemorySchema.safeParse(migrateMemoryRecord(value));
   return result.success ? { ok: true, memory: result.data as SelfLearningMemory } : { ok: false, error: result.error.message };
+}
+
+/**
+ * Ordered, idempotent memory migration applied before validation. Rejects
+ * newer schema versions; fills safe defaults; never upgrades trust/verification.
+ */
+export function migrateMemoryRecord(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const record = { ...(value as Record<string, unknown>) };
+  const version = typeof record.schemaVersion === 'number' ? record.schemaVersion : 1;
+  if (version > 1) return { ...record, schemaVersion: version }; // schema rejects newer versions
+  record.schemaVersion = 1;
+  // v0/legacy: conservative defaults; missing trust stays untrusted/unverified.
+  if (record.trust === undefined) record.trust = 'unverified';
+  if (record.verificationStatus === undefined) record.verificationStatus = 'unverified';
+  if (record.securityStatus === undefined) record.securityStatus = 'safe';
+  if (record.canAuthorizeActions === undefined) record.canAuthorizeActions = false;
+  if (record.behavioralInstruction === undefined) record.behavioralInstruction = false;
+  if (record.relatedMemoryIds === undefined) record.relatedMemoryIds = [];
+  if (record.evidence === undefined) record.evidence = [];
+  if (record.versions === undefined) record.versions = [];
+  if (record.tags === undefined) record.tags = [];
+  return record;
 }
 export function parseMemory(value: unknown): SelfLearningMemory { return SelfLearningMemorySchema.parse(value) as SelfLearningMemory; }
 

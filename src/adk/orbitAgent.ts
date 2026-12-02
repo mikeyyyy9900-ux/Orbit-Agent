@@ -8,6 +8,7 @@ import {
   getFunctionCalls,
   type Event as AdkEvent,
 } from '@google/adk';
+import { DurableSessionService } from './DurableSessionService';
 import type { Content } from '@google/genai';
 import {
   APP_NAME,
@@ -114,11 +115,20 @@ export interface AgentRunResult {
 }
 
 export class OrbitAgentRuntime {
-  private readonly sessionService = new InMemorySessionService();
+  private readonly sessionService: InMemorySessionService;
   private readonly executionEngine: ExecutionEngine;
+  /** When set, durable sessions are keyed by conversation and not deleted per run. */
+  private readonly durableSessions: boolean;
 
-  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine()) {
+  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine(), options?: { sessionStorageFile?: string }) {
     this.executionEngine = executionEngine;
+    if (options?.sessionStorageFile) {
+      this.sessionService = new DurableSessionService(options.sessionStorageFile);
+      this.durableSessions = true;
+    } else {
+      this.sessionService = new InMemorySessionService();
+      this.durableSessions = false;
+    }
   }
 
   async run(params: AgentRunParams): Promise<AgentRunResult> {
@@ -173,13 +183,21 @@ export class OrbitAgentRuntime {
       ]);
     }
 
-    const sessionId = `orbit-${sanitize(params.conversationId)}-${crypto.randomBytes(4).toString('hex')}`;
-    let session = await this.sessionService.createSession({
+    // Non-durable mode keeps a per-run session; durable mode keys by
+    // conversation and reuses persisted events instead of re-seeding history.
+    const sessionId = this.durableSessions
+      ? `orbit-${sanitize(params.conversationId)}`
+      : `orbit-${sanitize(params.conversationId)}-${crypto.randomBytes(4).toString('hex')}`;
+    const existing = this.durableSessions
+      ? await this.sessionService.getSession({ appName: APP_NAME, userId: USER_ID, sessionId })
+      : undefined;
+    let session = existing ?? await this.sessionService.createSession({
       appName: APP_NAME,
       userId: USER_ID,
       sessionId,
       state: { conversationId: params.conversationId, mode: params.mode },
     });
+    const alreadySeeded = this.durableSessions && (session.events.length > 0);
 
     // Host-authored messages (e.g. a recovery directive) can be injected into
     // this ADK session mid-run. The model cannot originate them.
@@ -194,7 +212,7 @@ export class OrbitAgentRuntime {
     });
 
     try {
-      if (trimmed.messages.length > 0) {
+      if (trimmed.messages.length > 0 && !alreadySeeded) {
         for (const [index, message] of trimmed.messages.entries()) {
           if (!message.text.trim()) continue;
           const event = createEvent({
@@ -435,9 +453,13 @@ export class OrbitAgentRuntime {
       if (params.signal.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
       throw error instanceof ProviderError ? error : normalizeProviderError(error, { providerName: params.provider.displayName });
     } finally {
-      await this.sessionService
-        .deleteSession({ appName: APP_NAME, userId: USER_ID, sessionId })
-        .catch(() => undefined);
+      // Non-durable mode removes its temporary per-run session; durable mode
+      // keeps it for restart recovery.
+      if (!this.durableSessions) {
+        await this.sessionService
+          .deleteSession({ appName: APP_NAME, userId: USER_ID, sessionId })
+          .catch(() => undefined);
+      }
     }
   }
 }

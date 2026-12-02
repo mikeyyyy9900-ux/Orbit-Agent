@@ -402,6 +402,16 @@ export interface ApprovalRequest {
   /** Tool that requested approval, when known (e.g. skill `allowed-tools`). */
   tool?: string;
   createdAt: number;
+  /** Stable binding to the exact action approved; invalidated if anything changes. */
+  functionCallId?: string;
+  executionId?: string;
+  workspaceRoot?: string;
+  /** sha256 of canonical normalized args (resolved path, command array, diff). */
+  argsFingerprint?: string;
+  /** sha256 of the proposed diff. */
+  diffHash?: string;
+  /** Approval expires; stale approvals must be re-requested. */
+  expiresAt?: number;
 }
 
 export interface MemoryFact {

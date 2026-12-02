@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { createTwoFilesPatch } from 'diff';
 import { z } from 'zod';
 import type { ApprovalRequest } from '../shared/protocol';
@@ -10,6 +11,8 @@ import { assertCanModifyWorkspace } from './permissions';
 import type { ToolRuntime } from './types';
 
 const MAX_FILE_BYTES = 1_500_000;
+
+function diffHash(diff: string): string { return createHash('sha256').update(diff).digest('hex'); }
 const MAX_DIFF_CHARS = 16_000;
 
 export function createFileTools(runtime: ToolRuntime) {
@@ -136,10 +139,19 @@ export function createFileTools(runtime: ToolRuntime) {
           path: relative,
           diff: truncate(diff, 40_000),
           reason: args.reason,
+          diffHash: diffHash(diff),
+          functionCallId: progress.view.id,
+          executionId: runtime.executionId,
+          workspaceRoot: runtime.workspaceRoot,
         });
         if (!approved) {
           progress.update({ status: 'rejected', summary: 'Rejected by user' });
           return { ok: false, rejected: true, message: 'The user rejected this patch. Do not retry the same change unless asked.' };
+        }
+        // Invalidate approval if the file changed while we were waiting.
+        const current = await readIfExists(absolute);
+        if (current !== existing) {
+          throw new OrbitError('approval-stale', `${relative} changed since approval was requested; re-read and re-apply.`);
         }
         await fs.writeFile(absolute, next, 'utf8');
         progress.update({ status: 'running', summary: `${relative} · +${additions} −${deletions}` });

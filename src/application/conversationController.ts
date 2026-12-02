@@ -720,6 +720,7 @@ export class ConversationController {
         delegateTask: (input, runtime) => this.delegateTask(input, runtime, model, provider, auth),
         maxSteps,
         maxModelRequests: budget.maxModelRequests,
+        maxModelRequestMs: Number(vscode.workspace.getConfiguration('orbit').get<number>('maxModelRequestSeconds', 180)) * 1000,
         canStartModelRequest: () => this.admitOperation('model'),
         canStartToolCall: () => this.admitOperation('tool'),
         registerHostMessageSink: (sink) => { this.hostMessageSink = sink; },
@@ -1687,6 +1688,7 @@ export class ConversationController {
         promptCacheRegistry: runtime.promptCacheRegistry ?? this.promptCacheRegistry,
         parentExecutionId: runtime.executionId ?? this.activeExecution?.record.executionId,
         promptCacheKey: this.promptCacheKey,
+        budgetTracker: budget,
       },
     );
     this.subagentRuns[this.subagentRuns.length - 1] = `${input.role}: ${result.completed ? 'completed' : 'failed'}`;

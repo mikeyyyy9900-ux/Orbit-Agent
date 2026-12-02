@@ -350,6 +350,13 @@
           "maximum": 500,
           "markdownDescription": "Maximum model requests per run."
         },
+        "orbit.maxModelRequestSeconds": {
+          "type": "number",
+          "default": 180,
+          "minimum": 5,
+          "maximum": 1800,
+          "markdownDescription": "Per model-request timeout in seconds."
+        },
         "orbit.modelRouting": {
           "type": "object",
           "default": {

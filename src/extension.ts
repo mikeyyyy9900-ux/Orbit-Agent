@@ -21,7 +21,9 @@ export function activate(context: vscode.ExtensionContext): void {
   const secrets = new SecretService(context.secrets);
   const bridge = new UiBridge();
   const configService = new ConfigService(context, configStore, conversationStore, secrets);
-  const runtime = new OrbitAgentRuntime();
+  const runtime = new OrbitAgentRuntime(undefined, {
+    sessionStorageFile: path.join(context.globalStorageUri.fsPath, 'adk-sessions.json'),
+  });
   const memoryStore = new MemoryStore(context.globalState, path.join(context.globalStorageUri.fsPath, 'memory'));
   const controller = new ConversationController(
     context,

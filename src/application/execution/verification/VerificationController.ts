@@ -115,4 +115,9 @@ export class VerificationController {
     if (report.completionStatus) return report.completionStatus !== 'FAILED';
     return report.failedCriteria.length === 0 && report.diagnostics.length === 0 && report.unverifiedBehavior.length === 0;
   }
+
+  /** Verified success additionally requires every criterion to have passed with evidence. */
+  isVerifiedComplete(report: VerificationReport): boolean {
+    return report.verified === true && report.completionStatus === 'VERIFIED_COMPLETE' && report.unverifiedBehavior.length === 0 && report.failedCriteria.length === 0;
+  }
 }

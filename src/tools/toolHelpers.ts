@@ -129,7 +129,7 @@ export function bindTool<S extends AnyZodObject>(options: {
           view.detail = hookNotes.join('\n');
           runtime.emitTool({ ...view });
         }
-        return toolResult;
+        return sanitizeToolOutput(toolResult);
       } catch (error) {
         if (error instanceof ProviderError && error.category === 'cancelled') {
           update({ status: 'cancelled', endedAt: Date.now(), summary: 'Cancelled' });
@@ -162,6 +162,27 @@ export function bindTool<S extends AnyZodObject>(options: {
       }
     },
   } as never) as FunctionTool;
+}
+
+/** Universal output boundary: redact secrets and cap size before results re-enter model context. */
+export function sanitizeToolOutput<T extends ToolResult>(result: T): T {
+  if (!result || typeof result !== 'object') return result;
+  const out: T = { ...result };
+  if ('data' in out) (out as { data?: unknown }).data = sanitizeValue(out.data);
+  if (out.error?.message) out.error = { ...out.error, message: redactSecrets(out.error.message).slice(0, 2000) };
+  return out;
+}
+
+function sanitizeValue(value: unknown, depth = 0): unknown {
+  if (depth > 6 || value == null) return value;
+  if (typeof value === 'string') return redactSecrets(value).slice(0, 30_000);
+  if (Array.isArray(value)) return value.slice(0, 500).map((item) => sanitizeValue(item, depth + 1));
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>).slice(0, 200)) out[key] = sanitizeValue(val, depth + 1);
+    return out;
+  }
+  return value;
 }
 
 /** Bound wall-clock time for any tool. Underlying process tools still enforce their own kills. */

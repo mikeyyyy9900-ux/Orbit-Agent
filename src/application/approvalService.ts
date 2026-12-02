@@ -36,7 +36,13 @@ export class ApprovalService {
   ): Promise<boolean> {
     if (signal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
     const id = `approval-${crypto.randomBytes(5).toString('hex')}`;
-    const request: ApprovalRequest = { ...input, id, createdAt: Date.now() };
+    const request: ApprovalRequest = {
+      ...input,
+      id,
+      createdAt: Date.now(),
+      expiresAt: input.expiresAt ?? Date.now() + 5 * 60_000,
+      argsFingerprint: input.argsFingerprint ?? approvalFingerprint(input),
+    };
     this.send({ type: 'approval', request });
     this.onPendingChange?.(request);
 
@@ -81,4 +87,27 @@ export class ApprovalService {
       entry.resolve(false);
     }
   }
+}
+
+/** Canonical, order-stable fingerprint of the exact approved action. */
+export function approvalFingerprint(input: Partial<ApprovalRequest>): string {
+  const canonical = {
+    kind: input.kind,
+    path: input.path,
+    command: input.command,
+    args: [...(input.args ?? [])],
+    cwd: input.cwd,
+    diff: input.diff,
+    risk: input.risk,
+    tool: input.tool,
+    workspaceRoot: input.workspaceRoot,
+  };
+  return crypto.createHash('sha256').update(stableJson(canonical)).digest('hex');
+}
+
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  const obj = value as Record<string, unknown>;
+  return `{${Object.keys(obj).sort().filter((key) => obj[key] !== undefined).map((key) => `${JSON.stringify(key)}:${stableJson(obj[key])}`).join(',')}}`;
 }
