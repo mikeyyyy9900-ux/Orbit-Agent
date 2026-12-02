@@ -83,13 +83,39 @@ export class ExecutionRecorder {
 
   canTransition(to: ExecutionState): boolean { return canTransition(this.record.state, to); }
 
-  transition(to: ExecutionState): void {
+  transition(to: ExecutionState, reason?: string, relatedOperation?: string, checkpointId?: string): void {
     if (!canTransition(this.record.state, to)) throw new Error(`Invalid execution transition: ${this.record.state} -> ${to}`);
     const from = this.record.state;
     this.record.state = to;
-    this.emit({ type: 'TASK_STATE_CHANGED', ...this.correlation(), timestamp: Date.now(), from, to });
+    this.emit({
+      type: 'TASK_STATE_CHANGED',
+      ...this.correlation(),
+      timestamp: Date.now(),
+      from,
+      to,
+      ...(reason ? { reason: reason.slice(0, 500) } : {}),
+      ...(relatedOperation ? { relatedOperation: relatedOperation.slice(0, 200) } : {}),
+      ...(checkpointId ? { checkpointId } : {}),
+    });
     if (to === 'COMPLETED') this.emit({ type: 'TASK_COMPLETED', ...this.correlation(), timestamp: Date.now() });
     if (to === 'CANCELLED') this.emit({ type: 'TASK_CANCELLED', ...this.correlation(), timestamp: Date.now() });
+  }
+
+  /** Record a rejected transition instead of silently changing nothing. */
+  emitRejectedTransition(to: ExecutionState, reason = 'Transition is not valid from the current state.'): void {
+    this.emit({ type: 'TASK_TRANSITION_REJECTED', ...this.correlation(), timestamp: Date.now(), from: this.record.state, to, reason });
+    this.persistSoon();
+  }
+
+  recordRecovery(category: string, detail?: string): void {
+    this.emit({
+      type: 'RECOVERY_STARTED',
+      ...this.correlation(),
+      timestamp: Date.now(),
+      category,
+      ...(detail ? { detail: detail.slice(0, 1000) } : {}),
+    });
+    this.persistSoon();
   }
 
   setPlan(plan: PlanStep[]): void {

@@ -60,6 +60,20 @@ export function bindTool<S extends AnyZodObject>(options: {
         if (runtime.signal.aborted) {
           throw new ProviderError('cancelled', 'The request was cancelled before the tool ran.');
         }
+        // Pre-execution host budget admission. A rejected invocation is still
+        // reported as a tool event, but it never performs filesystem/process work.
+        const budgetDenial = runtime.canStartToolCall?.(options.name);
+        if (budgetDenial) {
+          update({ status: 'error', endedAt: Date.now(), detail: budgetDenial, summary: 'Budget denied' });
+          return { success: false, error: { code: 'budget-exceeded', message: budgetDenial, retryable: false } };
+        }
+        // Skill restrictions are an upper bound; host permission checks below
+        // remain authoritative.
+        if (runtime.disallowedTools?.includes(options.name)) {
+          const reason = `Tool ${options.name} is disabled by the active skill.`;
+          update({ status: 'error', endedAt: Date.now(), detail: reason, summary: 'Denied' });
+          return { success: false, error: { code: 'permission-denied', message: reason, retryable: false } };
+        }
         const pre = runtime.skillHook
           ? await runtime.skillHook('PreToolUse', options.name, input as Record<string, unknown>)
           : [];
@@ -98,7 +112,7 @@ export function bindTool<S extends AnyZodObject>(options: {
           hookNotes.push(...permissionNotes);
           update({ detail: hookNotes.join('\n') });
         }
-        const result = await options.run(input as z.infer<S>, progress, runtime);
+        const result = await runWithTimeout(options.name, () => options.run(input as z.infer<S>, progress, runtime), runtime.maxToolDurationMs);
         const toolResult = normalizeToolResult(result, requiresApproval);
         if (view.status === 'running' || view.status === 'awaiting-approval' || view.status === 'pending') {
           update({
@@ -148,6 +162,20 @@ export function bindTool<S extends AnyZodObject>(options: {
       }
     },
   } as never) as FunctionTool;
+}
+
+/** Bound wall-clock time for any tool. Underlying process tools still enforce their own kills. */
+async function runWithTimeout<T>(name: string, run: () => Promise<T>, timeoutMs?: number): Promise<T> {
+  if (!timeoutMs || !Number.isFinite(timeoutMs) || timeoutMs <= 0) return run();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run(),
+      new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new OrbitError('timeout', `Tool ${name} timed out after ${timeoutMs}ms.`)), timeoutMs); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 /** Normalize raw tool output into a consistent `ToolResult`. */

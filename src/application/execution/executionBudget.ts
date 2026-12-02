@@ -51,10 +51,28 @@ export class ExecutionBudgetTracker {
   recordSubagent(count = 1): void { this.subagents += count; }
   recordRetry(count = 1): void { this.retries += count; }
 
+  /**
+   * Admission check performed BEFORE starting a model request or tool invocation.
+   * It never consumes budget: consumption is recorded once when the operation's
+   * real result arrives. A rejected invocation is still visible in telemetry via
+   * the caller's tool/model event, but it does not silently consume a slot.
+   */
+  canStart(kind: 'model' | 'tool'): string | undefined {
+    const modelRequests = this.modelRequests + (kind === 'model' ? 1 : 0);
+    const toolCalls = this.toolCalls + (kind === 'tool' ? 1 : 0);
+    if (toolCalls > this.budget.maxToolCalls) return `Maximum tool calls exceeded (${toolCalls}/${this.budget.maxToolCalls}).`;
+    if (modelRequests > this.budget.maxModelRequests) return `Maximum model requests exceeded (${modelRequests}/${this.budget.maxModelRequests}).`;
+    if (this.subagents > this.budget.maxSubagents) return `Maximum subagent count exceeded (${this.subagents}/${this.budget.maxSubagents}).`;
+    if (this.retries > this.budget.maxRetries) return `Maximum retries exceeded (${this.retries}/${this.budget.maxRetries}).`;
+    if (Date.now() - this.startedAt > this.budget.maxDurationMs) return `Maximum execution duration exceeded (${this.budget.maxDurationMs}ms).`;
+    return undefined;
+  }
+
   get exceededReason(): string | undefined {
     if (this.toolCalls > this.budget.maxToolCalls) return `Maximum tool calls exceeded (${this.toolCalls}/${this.budget.maxToolCalls}).`;
     if (this.modelRequests > this.budget.maxModelRequests) return `Maximum model requests exceeded (${this.modelRequests}/${this.budget.maxModelRequests}).`;
     if (this.subagents > this.budget.maxSubagents) return `Maximum subagent count exceeded (${this.subagents}/${this.budget.maxSubagents}).`;
+    if (this.retries > this.budget.maxRetries) return `Maximum retries exceeded (${this.retries}/${this.budget.maxRetries}).`;
     if (Date.now() - this.startedAt > this.budget.maxDurationMs) return `Maximum execution duration exceeded (${this.budget.maxDurationMs}ms).`;
     return undefined;
   }

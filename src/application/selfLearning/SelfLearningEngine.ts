@@ -4,7 +4,7 @@ import { MemoryConflictResolutionEngine } from './MemoryConflictResolutionEngine
 import { MemoryConsolidator } from './MemoryConsolidator';
 import { MemoryManager, type RememberInput } from './MemoryManager';
 import type { MemoryStorage } from './MemoryStorage';
-import { MemoryRetriever, type RetrievalOptions } from './MemoryRetriever';
+import { MemoryRetriever, type RetrievalOptions, type RetrievalResult } from './MemoryRetriever';
 import { MemorySecurityEngine } from './MemorySecurityEngine';
 import { ProjectKnowledgeExtractor } from './ProjectKnowledgeExtractor';
 import { sha256 } from './sanitize';
@@ -82,7 +82,7 @@ export class SelfLearningEngine {
 
   async recordTaskOutcome(outcome: TaskOutcome): Promise<SelfLearningMemory[]> { return this.enabled() && this.settings.automaticLearning && this.settings.learnFromTaskOutcomes ? this.memory.recordTaskOutcome(outcome) : []; }
   async recordToolUsage(usage: ToolUsage): Promise<SelfLearningMemory | undefined> { return this.enabled() && this.settings.automaticLearning && this.settings.learnFromToolUsage ? this.memory.recordToolUsage(usage) : undefined; }
-  recordFeedback(kind: FeedbackKind, detail: string, taskId?: string): FeedbackEvent { const event = this.feedback.collect(kind, detail, { taskId, workspaceRoot: this.workspaceRoot }); void this.store.appendLearningEvent(event).catch(() => undefined); return event; }
+  recordFeedback(kind: FeedbackKind, detail: string, taskId?: string, source?: FeedbackEvent['source']): FeedbackEvent { const event = this.feedback.collect(kind, detail, { taskId, workspaceRoot: this.workspaceRoot, ...(source ? { source } : {}) }); void this.store.appendLearningEvent(event).catch(() => undefined); return event; }
 
   async extractProjectKnowledge(projectRoot = this.workspaceRoot): Promise<ProjectKnowledge | undefined> {
     if (!projectRoot || !this.enabled() || !this.settings.automaticLearning || !this.settings.projectMemory) return undefined;
@@ -105,9 +105,11 @@ export class SelfLearningEngine {
     return this.memory.retrieve(query, this.scope('workspace', taskId), { semantic: this.settings.semanticSearch, limit: this.settings.maxRetrievedMemories, tokenBudget: this.settings.memoryTokenBudget, ...options });
   }
 
-  async plan(task: string, availableTools: string[] = [], knownRestrictions: string[] = [], taskId?: string): Promise<AdaptiveExecutionPlan> {
-    const retrieval = this.settings.memoryRetrieval ? await this.retrieve(task, taskId) : { memories: [], context: '', blocked: 0, conflictsResolved: 0 };
-    return this.adaptive.plan({ task, workspaceRoot: this.workspaceRoot, availableTools, knownRestrictions, memories: retrieval.memories.map((entry) => entry.memory), scope: this.scope('workspace', taskId), currentExplicitUserInstruction: task, maxRetrievedMemories: this.settings.maxRetrievedMemories });
+  async plan(task: string, availableTools: string[] = [], knownRestrictions: string[] = [], taskId?: string, retrieval?: RetrievalResult): Promise<AdaptiveExecutionPlan> {
+    // Reuse an already-performed retrieval for this turn instead of querying the
+    // memory store a second time; avoids duplicate injection and inconsistent views.
+    const resolved = retrieval ?? (this.settings.memoryRetrieval ? await this.retrieve(task, taskId) : { memories: [], context: '', blocked: 0, conflictsResolved: 0 });
+    return this.adaptive.plan({ task, workspaceRoot: this.workspaceRoot, availableTools, knownRestrictions, memories: resolved.memories.map((entry) => entry.memory), scope: this.scope('workspace', taskId), currentExplicitUserInstruction: task, maxRetrievedMemories: this.settings.maxRetrievedMemories });
   }
 
   async consolidate(dryRun = false): Promise<ConsolidationReport> {
@@ -150,7 +152,16 @@ export class SelfLearningEngine {
     await this.store.appendAudit({ action: 'memory-conflict-resolution', actor: 'system', detail: JSON.stringify(resolved), timestamp: Date.now() }); return resolved;
   }
 
-  async clearProject(): Promise<number> { return this.store.clear((memory) => memory.scope.type !== 'global', 'developer'); }
+  /** Clear only the currently selected project/workspace. Global memory is never touched. */
+  async clearProject(): Promise<number> {
+    const projectIds = new Set([this.workspaceId, this.repositoryId, this.projectFingerprint, this.workspaceRoot].filter(Boolean) as string[]);
+    if (projectIds.size === 0) return 0;
+    return this.store.clear((memory) => {
+      if (memory.scope.type === 'global') return false;
+      const scopeIds = [memory.scope.workspaceId, memory.scope.repositoryId, memory.projectFingerprint, memory.scope.projectRoot].filter(Boolean) as string[];
+      return scopeIds.some((id) => projectIds.has(id));
+    }, 'developer');
+  }
   async clearAll(): Promise<number> { return this.store.clear(() => true, 'developer'); }
 
   snapshot(): LearningCenterSnapshot {

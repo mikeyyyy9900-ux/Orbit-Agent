@@ -5,7 +5,8 @@ import type { ExecutionStrategy } from './executionStrategy';
 /** Correlated events for the UI. No event is inferred from model prose. */
 export type OrbitEvent =
   | { type: 'TASK_CREATED'; taskId: string; conversationId: string; executionId: string; timestamp: number }
-  | { type: 'TASK_STATE_CHANGED'; taskId: string; conversationId: string; executionId: string; timestamp: number; from: ExecutionState; to: ExecutionState }
+  | { type: 'TASK_STATE_CHANGED'; taskId: string; conversationId: string; executionId: string; timestamp: number; from: ExecutionState; to: ExecutionState; reason?: string; relatedOperation?: string; checkpointId?: string }
+  | { type: 'TASK_TRANSITION_REJECTED'; taskId: string; conversationId: string; executionId: string; timestamp: number; from: ExecutionState; to: ExecutionState; reason: string }
   | { type: 'PLAN_UPDATED'; taskId: string; conversationId: string; executionId: string; timestamp: number; plan: PlanStep[] }
   | { type: 'TODO_UPDATED'; taskId: string; conversationId: string; executionId: string; timestamp: number; todos: TodoItem[] }
   | { type: 'MODEL_REQUEST_STARTED'; taskId: string; conversationId: string; executionId: string; timestamp: number }
@@ -17,7 +18,7 @@ export type OrbitEvent =
   | { type: 'FILE_CHANGED'; taskId: string; conversationId: string; executionId: string; timestamp: number; path?: string }
   | { type: 'SUBAGENT_STARTED'; taskId: string; conversationId: string; executionId: string; timestamp: number; subagentId: string }
   | { type: 'SUBAGENT_COMPLETED'; taskId: string; conversationId: string; executionId: string; timestamp: number; subagentId: string }
-  | { type: 'RECOVERY_STARTED'; taskId: string; conversationId: string; executionId: string; timestamp: number; category: string }
+  | { type: 'RECOVERY_STARTED'; taskId: string; conversationId: string; executionId: string; timestamp: number; category: string; detail?: string }
   | { type: 'CHECKPOINT_CREATED'; taskId: string; conversationId: string; executionId: string; timestamp: number; checkpointId: string }
   | { type: 'VERIFICATION_STARTED'; taskId: string; conversationId: string; executionId: string; timestamp: number }
   | { type: 'VERIFICATION_COMPLETED'; taskId: string; conversationId: string; executionId: string; timestamp: number }
@@ -48,6 +49,10 @@ export interface VerificationReport {
   reviewedFiles: string[];
   remainingRisks: string[];
   unverifiedBehavior: string[];
+  /** True only when every criterion has criterion-specific evidence and no failures remain. */
+  verified?: boolean;
+  completionStatus?: 'VERIFIED_COMPLETE' | 'COMPLETE_WITH_UNVERIFIED_ITEMS' | 'FAILED';
+  criteria?: Array<{ id: string; description: string; status: 'pending' | 'passed' | 'failed' | 'unverified'; evidence?: string }>;
 }
 
 export interface ExecutionRecord {

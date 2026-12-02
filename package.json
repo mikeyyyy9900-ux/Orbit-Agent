@@ -434,8 +434,8 @@
         },
         "orbit.disableSkillShellExecution": {
           "type": "boolean",
-          "default": false,
-          "description": "Disable skill `!` dynamic context commands and command hooks; injected instructions show a placeholder instead."
+          "default": true,
+          "description": "Skill shell execution is disabled by default. `!` dynamic context commands, command hooks, and scripts require explicit opt-in and host approval."
         },
         "orbit.disableBundledSkills": {
           "type": "boolean",

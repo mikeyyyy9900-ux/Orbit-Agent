@@ -1,7 +1,7 @@
 import { BaseLlm, type LlmRequest, type LlmResponse } from '@google/adk';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';
 import type { ModelDefinition, ProviderProfile, TokenUsage } from '../../../shared/protocol';
-import { ProviderError, normalizeProviderError } from '../../../shared/errors';
+import { OrbitError, ProviderError, normalizeProviderError } from '../../../shared/errors';
 import { normalizeProviderUsage } from '../../../application/contextAccounting/usageNormalizer';
 import type { PromptCacheCapability } from '../../../application/contextAccounting/types';
 import { buildChatBody, parseToolArguments, type ChatCompletionBody, type OpenAiMessage } from './convert';
@@ -20,6 +20,10 @@ export interface OpenAiLlmOptions {
   cacheCapability?: PromptCacheCapability;
   /** Stable, non-secret cache key for providers that explicitly support one. */
   promptCacheKey?: string;
+  /** Host budget admission, invoked before any network call. */
+  canStartRequest?: () => string | undefined;
+  /** Per model-request timeout in ms (default 180s). */
+  modelTimeoutMs?: number;
 }
 
 interface AccumulatedToolCall {
@@ -39,6 +43,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
   private readonly fetchImpl: typeof fetch;
   private readonly cacheCapability?: PromptCacheCapability;
   private readonly promptCacheKey?: string;
+  private readonly canStartRequest?: () => string | undefined;
+  private readonly modelTimeoutMs: number;
 
   constructor(options: OpenAiLlmOptions) {
     super({ model: options.model.remoteModelId });
@@ -52,6 +58,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.cacheCapability = options.cacheCapability;
     this.promptCacheKey = options.promptCacheKey;
+    this.canStartRequest = options.canStartRequest;
+    this.modelTimeoutMs = Number.isFinite(options.modelTimeoutMs) ? Math.max(1, options.modelTimeoutMs!) : 180_000;
   }
 
   async *generateContentAsync(
@@ -59,6 +67,9 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     stream = false,
     abortSignal?: AbortSignal,
   ): AsyncGenerator<LlmResponse, void, void> {
+    const denial = this.canStartRequest?.();
+    if (denial) throw new OrbitError('budget-exceeded', denial);
+    if (abortSignal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled before it started.');
     const supportsStreaming = this.definition.capabilities.streaming !== 'unsupported';
     const wantsStream = stream && supportsStreaming;
     const requestId = newRequestId();
@@ -257,7 +268,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     }
 
     const headers = buildHeaders(this.provider, this.apiKey, this.extraHeaders);
-    const timeout = AbortSignal.timeout(180_000);
+    const timeout = AbortSignal.timeout(this.modelTimeoutMs);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
     let response: Response;
@@ -270,7 +281,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
       });
     } catch (error) {
       if (signal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
-      if (timeout.aborted) throw new ProviderError('timeout', 'The provider request timed out after 180 seconds.');
+      if (timeout.aborted) throw new ProviderError('timeout', `The provider request timed out after ${this.modelTimeoutMs}ms.`);
       throw normalizeProviderError(error, { providerName: this.provider.displayName });
     }
 

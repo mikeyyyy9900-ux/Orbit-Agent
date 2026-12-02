@@ -1,6 +1,7 @@
 import type * as vscode from 'vscode';
 import { compactStoredToolView } from '../toolViewCompaction';
 import type { ExecutionRecord, OrbitEvent } from './orbitEvents';
+import { canTransition } from './executionState';
 
 const KEY = 'orbit.execution.v1';
 const MAX_RECORDS = 50;
@@ -44,7 +45,11 @@ export class ExecutionStore {
     const now = Date.now();
     for (const record of stale) {
       const from = record.state;
-      record.state = 'PAUSED';
+      const to = canTransition(from, 'PAUSED')
+        ? 'PAUSED'
+        : canTransition(from, 'CANCELLED') ? 'CANCELLED' : undefined;
+      if (!to) continue;
+      record.state = to;
       record.updatedAt = now;
       record.events.push({
         type: 'TASK_STATE_CHANGED',
@@ -53,7 +58,8 @@ export class ExecutionStore {
         executionId: record.executionId,
         timestamp: now,
         from,
-        to: 'PAUSED',
+        to,
+        reason: 'Interrupted run recovered at activation.',
       });
       await this.save(record);
     }

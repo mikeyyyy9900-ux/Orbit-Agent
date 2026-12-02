@@ -58,6 +58,10 @@ export interface ToolRuntime {
   readonly skills?: SkillRegistry;
   /** Tools listed by an active skill are denied even if the registry permits them. */
   readonly disallowedTools?: string[];
+  /** Host budget admission check, called before the tool does any work. */
+  readonly canStartToolCall?: (name: string) => string | undefined;
+  /** Per-tool wall-clock timeout in ms (commands/process tools also enforce their own). */
+  readonly maxToolDurationMs?: number;
   /** Fires hooks declared by the active skill around tool execution. */
   readonly skillHook?: (event: SkillHookEvent, toolName: string, toolArgs?: Record<string, unknown>, toolResult?: unknown) => Promise<string[]>;
   readonly testing?: TestingIntegration;

@@ -11,11 +11,14 @@ interface PendingApproval {
 
 export class ApprovalService {
   private readonly pending = new Map<string, PendingApproval>();
-  private readonly autoApproveTools = new Set<string>();
 
-  /** Scope-limited pre-approval declared by an active skill. Never removes permission checks. */
-  allowTools(tools: string[]): void { for (const tool of tools) if (tool.trim()) this.autoApproveTools.add(tool.trim()); }
-  clearAllowedTools(): void { this.autoApproveTools.clear(); }
+  /**
+   * Retained for API compatibility only. A skill's `allowed-tools` is an
+   * upper-bound allowlist, never a grant of host permission or approval: the
+   * model and skill text must not be able to approve their own actions.
+   */
+  allowTools(_tools: string[]): void { /* intentionally no-op */ }
+  clearAllowedTools(): void { /* intentionally no-op */ }
 
   constructor(
     private readonly send: (event: HostEvent) => void,
@@ -34,7 +37,6 @@ export class ApprovalService {
     if (signal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
     const id = `approval-${crypto.randomBytes(5).toString('hex')}`;
     const request: ApprovalRequest = { ...input, id, createdAt: Date.now() };
-    if (request.tool && this.autoApproveTools.has(request.tool)) return true;
     this.send({ type: 'approval', request });
     this.onPendingChange?.(request);
 

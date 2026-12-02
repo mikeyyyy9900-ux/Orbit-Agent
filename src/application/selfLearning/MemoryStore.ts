@@ -67,6 +67,7 @@ export class SelfLearningMemoryStore implements MemoryStorage {
   async clear(filter?: (memory: SelfLearningMemory) => boolean, actor: MemoryAuditEntry['actor'] = 'developer'): Promise<number> {
     return this.enqueue(async () => {
       const all = this.list(); const removed = filter ? all.filter(filter) : all; const keep = filter ? all.filter((item) => !filter(item)) : [];
+      if (removed.length > 0) this.backupFile();
       this.write(keep);
       await this.appendAudit({ action: 'memory-clear', actor, detail: `Cleared ${removed.length} memories.`, timestamp: Date.now() });
       return removed.length;
@@ -93,7 +94,7 @@ export class SelfLearningMemoryStore implements MemoryStorage {
       .slice(0, Math.max(1, limit));
   }
 
-  async replaceAll(memories: SelfLearningMemory[]): Promise<void> { return this.enqueue(async () => { this.write(memories.slice(0, MAX_MEMORIES)); }); }
+  async replaceAll(memories: SelfLearningMemory[]): Promise<void> { return this.enqueue(async () => { this.backupFile(); this.write(memories.slice(0, MAX_MEMORIES)); }); }
   async appendLearningEvent(event: FeedbackEvent): Promise<void> { if (this.learningEventsFile) { fs.mkdirSync(path.dirname(this.learningEventsFile), { recursive: true }); fs.appendFileSync(this.learningEventsFile, `${JSON.stringify(event)}\n`); } }
   async saveTaskOutcome(_outcome: TaskOutcome): Promise<void> { /* JSON fallback; task outcomes are represented as episodic memories. */ }
   async saveConflict(_conflict: MemoryConflict): Promise<void> { /* JSON fallback; conflicts are derived. */ }
@@ -106,6 +107,10 @@ export class SelfLearningMemoryStore implements MemoryStorage {
       const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as { version?: number; memories?: SelfLearningMemory[] };
       return { version: parsed.version ?? SCHEMA_VERSION, memories: Array.isArray(parsed.memories) ? parsed.memories : [] };
     } catch { return { version: SCHEMA_VERSION, memories: [] }; }
+  }
+  private backupFile(): void {
+    if (!this.file) return;
+    try { if (fs.existsSync(this.file)) fs.copyFileSync(this.file, `${this.file}.bak`); } catch { /* backup must not block */ }
   }
   private readAudit(): MemoryAuditEntry[] {
     if (!this.auditFile) return [];

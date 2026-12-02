@@ -64,6 +64,17 @@ export interface AgentRunParams {
   memoryFacts: string[];
   workspaceContext: string;
   maxSteps: number;
+  /** Independent host model-request limit; wired to ADK RunConfig.maxLlmCalls. */
+  maxModelRequests?: number;
+  /** Per model-request timeout in ms. */
+  maxModelRequestMs?: number;
+  /** Pre-flight host admission checks. Undefined means no host budget constraint. */
+  canStartModelRequest?: () => string | undefined;
+  canStartToolCall?: (name: string) => string | undefined;
+  /** Host-authored recovery instruction appended to the user turn; never model-generated. */
+  recoveryInstruction?: string;
+  /** Runtime hands the host a way to inject an authoritative message mid-run. */
+  registerHostMessageSink?: (sink: (text: string) => Promise<void>) => void;
   safetyMargin: number;
   emitTool: (tool: ToolCallView) => void;
   setPlan: (plan: PlanStep[]) => void;
@@ -123,16 +134,33 @@ export class OrbitAgentRuntime {
     if (attachmentBudget.truncated) {
       params.onWarnings(['Attached context was truncated to fit the model context window.']);
     }
-    const currentText = `${params.currentText}${attachmentBudget.text ? `\n\n${attachmentBudget.text}` : ''}`;
+    const recovery = params.recoveryInstruction?.trim()
+      ? `\n\n[HOST RECOVERY DIRECTIVE — authoritative, from the host runtime]\n${params.recoveryInstruction.trim()}\n[END HOST RECOVERY DIRECTIVE]`
+      : '';
+    const currentText = `${params.currentText}${attachmentBudget.text ? `\n\n${attachmentBudget.text}` : ''}${recovery}`;
     const currentTokens = estimateTokens(currentText) + 16;
+    // Build the real system instruction first so its actual rendered size, not
+    // a fixed estimate, counts against the context budget.
+    const systemInstruction = buildSystemPrompt({
+      mode: params.mode,
+      workspace: params.workspace,
+      approvalMode: params.approvalMode,
+      model: params.model,
+      provider: params.provider,
+      enableTerminal: params.enableTerminal,
+      enableNetworkTools: params.enableNetworkTools,
+      memoryFacts: params.memoryFacts,
+      workspaceContext: params.workspaceContext,
+    });
+    const systemTokens = estimateTokens(systemInstruction);
     const trimmed = new ContextAssembler().assemble({
-      system: '',
+      system: systemInstruction,
       currentUser: currentText,
       history: params.history,
       budget: {
         contextWindowTokens: params.model.contextWindowTokens,
         maxOutputTokens: params.model.maxOutputTokens,
-        systemTokens: 1200,
+        systemTokens,
         toolSchemaTokens: 900,
         currentRequestTokens: currentTokens,
         safetyMargin: params.safetyMargin,
@@ -151,6 +179,18 @@ export class OrbitAgentRuntime {
       userId: USER_ID,
       sessionId,
       state: { conversationId: params.conversationId, mode: params.mode },
+    });
+
+    // Host-authored messages (e.g. a recovery directive) can be injected into
+    // this ADK session mid-run. The model cannot originate them.
+    params.registerHostMessageSink?.(async (text: string) => {
+      if (!text.trim()) return;
+      const event = createEvent({
+        author: 'user',
+        invocationId: `host-${crypto.randomBytes(4).toString('hex')}`,
+        content: { role: 'user', parts: [{ text }] },
+      });
+      await this.sessionService.appendEvent({ session, event });
     });
 
     try {
@@ -209,17 +249,6 @@ export class OrbitAgentRuntime {
           delegateTask: params.delegateTask,
         } as ToolRuntime),
       }, params.mode).filter((tool) => !params.disallowedTools?.includes(toolName(tool)));
-      const systemInstruction = buildSystemPrompt({
-        mode: params.mode,
-        workspace: params.workspace,
-        approvalMode: params.approvalMode,
-        model: params.model,
-        provider: params.provider,
-        enableTerminal: params.enableTerminal,
-        enableNetworkTools: params.enableNetworkTools,
-        memoryFacts: params.memoryFacts,
-        workspaceContext: params.workspaceContext,
-      });
       const [stablePrefix = '', ...dynamicParts] = systemInstruction.split(PROMPT_SPLIT_MARKER);
       const fingerprint = new PromptFingerprintingService().fingerprint(stablePrefix, dynamicParts.join(PROMPT_SPLIT_MARKER), tools.map((tool) => toolName(tool)));
       const previousPrefixFingerprint = params.contextAccounting?.lastPrefixFingerprint;
@@ -258,6 +287,7 @@ export class OrbitAgentRuntime {
         testing: params.testing,
         mcp: params.mcp,
         delegateTask: params.delegateTask,
+        canStartToolCall: params.canStartToolCall,
       };
 
       const llm = new OpenAiChatCompletionsLlm({
@@ -269,6 +299,8 @@ export class OrbitAgentRuntime {
         onWarnings: params.onWarnings,
         cacheCapability,
         promptCacheKey: params.promptCacheKey,
+        canStartRequest: params.canStartModelRequest,
+        modelTimeoutMs: params.maxModelRequestMs,
         onUsage: (next) => {
           lastUsage = next;
           params.contextAccounting?.record({
@@ -333,7 +365,9 @@ export class OrbitAgentRuntime {
               params.model.capabilities.streaming === 'unsupported'
                 ? StreamingMode.NONE
                 : StreamingMode.SSE,
-            maxLlmCalls: Math.max(8, params.maxSteps + 4),
+            // ADK's model-call limit is the host's explicit model-request
+            // budget, not a step/function-call counter.
+            maxLlmCalls: params.maxModelRequests ?? Math.max(8, params.maxSteps + 4),
           },
         })) {
           if (params.signal.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');

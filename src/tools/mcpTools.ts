@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { bindTool } from './toolHelpers';
 import type { ToolRuntime } from './types';
+import { redactSecrets } from '../security/redaction';
 
 /**
  * MCP tools are external and untrusted. They are exposed only from explicitly
@@ -43,6 +44,8 @@ export function createMcpTools(runtime: ToolRuntime) {
                 title: `Run MCP tool "${tool.name}"?`,
                 description: `Server: ${server.name}. External MCP tools can access network or external systems.`,
                 command: `mcp:${server.name}/${tool.name}`,
+                args: Object.entries(args.arguments ?? {}).map(([key, value]) => `${key}=${String(value)}`),
+                tool: toolName,
                 risk: 'network',
                 reason: 'MCP tool call requested by the agent.',
               },
@@ -53,7 +56,10 @@ export function createMcpTools(runtime: ToolRuntime) {
               networkAllowed: runtime.enableNetworkTools,
               workspaceWriteAllowed: runtime.mode === 'agent',
             });
-            return { ok: true, server: server.name, tool: tool.name, result };
+            // External output is untrusted data: bound it and redact secrets
+            // before it can re-enter the model context.
+            const serialized = redactSecrets(JSON.stringify(result) ?? '').slice(0, 30_000);
+            return { ok: true, server: server.name, tool: tool.name, result: serialized, truncated: serialized.length >= 30_000 };
           },
         }),
       );
