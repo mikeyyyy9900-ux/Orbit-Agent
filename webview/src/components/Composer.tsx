@@ -120,6 +120,18 @@ function ApprovalMenu({
   );
 }
 
+interface ContextSnapshotUi {
+  utilization?: number;
+  contextWindowTokens?: number;
+  usageSource?: string;
+  cacheStatus?: string;
+  cacheHitRate?: number;
+  requestCacheHitRate?: number;
+  current?: { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; cacheCreationTokens?: number; totalTokens?: number; requests: number };
+  byAgent?: Record<string, { inputTokens?: number; outputTokens?: number; requests: number }>;
+  budget?: { known: boolean; level: string; utilization?: number; inputBudget?: number; remainingInputTokens?: number };
+}
+
 export function Composer({
   config,
   workspace,
@@ -168,6 +180,8 @@ export function Composer({
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<ContextAttachment[]>([]);
   const [picking, setPicking] = useState(false);
+  const [contextInfo, setContextInfo] = useState<ContextSnapshotUi | null>(null);
+  const [contextDetails, setContextDetails] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const model = config.models.find((item) => item.id === selectedModelId);
@@ -201,6 +215,14 @@ export function Composer({
     // Injected once per signal; the text itself is intentionally not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [injectSignal]);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => { void rpc<ContextSnapshotUi>('contextSnapshot').then((snapshot) => { if (active) setContextInfo(snapshot); }).catch(() => undefined); };
+    load();
+    const timer = window.setInterval(load, running ? 2_000 : 15_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [running, selectedModelId]);
 
   useEffect(() => { setSlashIndex(0); }, [slashText]);
 
@@ -401,22 +423,33 @@ export function Composer({
           <ApprovalMenu value={approvalMode} onChange={onApprovalModeChange} disabled={running} />
 
           <div className="ml-auto flex min-w-0 items-center gap-1">
-            <Tooltip
-              content={
-                model
-                  ? `~${formatTokens(estimated)} of ${formatTokens(model.contextWindowTokens)} tokens used in this turn`
-                  : 'No model selected'
-              }
-            >
-              <span
+            <Tooltip content={model ? `Draft ~${formatTokens(estimated)} tokens; active request context from provider telemetry.` : 'No model selected'}>
+              <button
+                type="button"
                 className={cn(
-                  'orbit-hide-sm hidden cursor-default font-mono text-[9.5px] sm:inline',
-                  overBudget ? 'text-[var(--orbit-warning)]' : 'text-muted-foreground/80',
+                  'orbit-hide-sm hidden items-center gap-1 rounded px-1 font-mono text-[9.5px] sm:inline-flex',
+                  contextInfo?.budget?.level === 'critical' || overBudget ? 'text-[var(--orbit-danger)]' : contextInfo?.budget?.level === 'pressure' ? 'text-[var(--orbit-warning)]' : 'text-muted-foreground/80',
                 )}
+                onClick={() => setContextDetails((value) => !value)}
               >
-                {model ? `~${formatTokens(estimated)} / ${formatTokens(model.contextWindowTokens)}` : '—'}
-              </span>
+                <span>CONTEXT</span>
+                <span>{formatTokens(contextInfo?.current?.inputTokens ?? estimated)} / {formatTokens(model?.contextWindowTokens ?? 0)}</span>
+                <span>{Math.round((contextInfo?.budget?.utilization ?? contextInfo?.utilization ?? 0) * 100)}%</span>
+              </button>
             </Tooltip>
+            {contextInfo?.cacheStatus === 'hit' ? (
+              <Tooltip content={`Cached ${formatTokens(contextInfo.current?.cachedInputTokens ?? 0)} tokens; hit rate ${Math.round((contextInfo.cacheHitRate ?? 0) * 100)}%.`}>
+                <span className="rounded bg-[color-mix(in_srgb,var(--orbit-success)_16%,transparent)] px-1 font-mono text-[9px] text-[var(--orbit-success)]">CACHE HIT</span>
+              </Tooltip>
+            ) : contextInfo?.cacheStatus === 'write' ? (
+              <Tooltip content="Provider reported cache creation tokens.">
+                <span className="rounded bg-[color-mix(in_srgb,var(--orbit-accent)_16%,transparent)] px-1 font-mono text-[9px] text-[var(--orbit-accent)]">CACHE WRITE</span>
+              </Tooltip>
+            ) : contextInfo?.cacheStatus === 'unsupported' ? (
+              <Tooltip content="This provider/model has no confirmed prompt caching.">
+                <span className="rounded bg-muted px-1 font-mono text-[9px] text-muted-foreground">CACHE —</span>
+              </Tooltip>
+            ) : null}
 
             <ModelPicker
               config={config}
@@ -457,6 +490,34 @@ export function Composer({
           </div>
         </div>
       </div>
+
+      {contextDetails && contextInfo ? (
+        <div className="mt-1 rounded-lg border border-border bg-card p-2 text-[10px]">
+          <div className="flex items-center justify-between text-[10.5px] font-medium text-foreground">
+            <span>Context & cache diagnostics</span>
+            <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setContextDetails(false)}>Close</button>
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-muted-foreground">
+            <span>Source</span><span>{contextInfo.usageSource ?? 'unavailable'}{contextInfo.budget?.known === false ? ' · unknown window' : ''}</span>
+            <span>Input / output</span><span>{formatTokens(contextInfo.current?.inputTokens)} / {formatTokens(contextInfo.current?.outputTokens)}</span>
+            <span>Cached / write</span><span>{formatTokens(contextInfo.current?.cachedInputTokens)} / {formatTokens(contextInfo.current?.cacheCreationTokens)}</span>
+            <span>Cache hit rate</span><span>{contextInfo.cacheHitRate === undefined ? 'unknown' : `${Math.round(contextInfo.cacheHitRate * 100)}%`}</span>
+            <span>Remaining budget</span><span>{formatTokens(contextInfo.budget?.remainingInputTokens)}</span>
+            <span>Requests</span><span>{contextInfo.current?.requests ?? 0}</span>
+          </div>
+          {Object.entries(contextInfo.byAgent ?? {}).length > 0 ? (
+            <div className="mt-1 border-t border-border pt-1">
+              <div className="text-muted-foreground">By agent</div>
+              {Object.entries(contextInfo.byAgent ?? {}).map(([agent, value]) => (
+                <div key={agent} className="flex justify-between gap-2">
+                  <span className="truncate">{agent}</span>
+                  <span className="font-mono">{formatTokens(value.inputTokens)} / {formatTokens(value.outputTokens)}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {memoryFacts && memoryFacts.length > 0 ? (
         <div

@@ -361,6 +361,9 @@ export class MessageRouter {
         await this.controller.clearEnvironmentHealth();
         return true;
 
+      case 'contextSnapshot':
+        return await this.controller.contextSnapshot();
+
       case 'learningCenterSnapshot':
         return await this.controller.learningCenterSnapshot();
 

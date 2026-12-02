@@ -41,6 +41,16 @@ export const providerProfileSchema = z
         modelId: z.string().optional(),
       })
       .optional(),
+    caching: z
+      .object({
+        support: triState.optional(),
+        strategy: z.enum(['automatic-prefix', 'explicit', 'none', 'unknown']).optional(),
+        includeStreamUsage: z.boolean().optional(),
+        promptCacheKey: z.boolean().optional(),
+        minCacheableTokens: z.number().int().nonnegative().optional(),
+        ttlSeconds: z.number().int().nonnegative().optional(),
+      })
+      .optional(),
   })
   .superRefine((value, ctx) => {
     let parsed: URL;
@@ -95,6 +105,7 @@ export const modelDefinitionSchema = z
     enabled: z.boolean(),
     favourite: z.boolean(),
     metadataSource: z.enum(['manual', 'provider-discovery', 'verified-test']),
+    promptCaching: triState.optional(),
     createdAt: z.number(),
     updatedAt: z.number(),
     lastTest: z

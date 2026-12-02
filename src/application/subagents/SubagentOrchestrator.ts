@@ -1,15 +1,16 @@
 import { LlmAgent, Runner, InMemorySessionService, StreamingMode } from '@google/adk';
-import type { ModelDefinition, ProviderProfile, Mode } from '../../shared/protocol';
+import type { ModelDefinition, ProviderProfile, Mode, TokenUsage } from '../../shared/protocol';
 import type { ToolRuntime } from '../../tools/types';
 import { OpenAiChatCompletionsLlm } from '../../providers/adapters/openaiChatCompletions/llm';
 import type { ExecutionEngine } from '../../tools/executionEngine';
+import type { ContextAccountingService, PromptCacheRegistry } from '../contextAccounting';
 import { LocalExecutionEngine } from '../../tools/executionEngine';
 import * as crypto from 'node:crypto';
 
 export type SpecialistRole = 'EXPLORER' | 'IMPLEMENTER' | 'DEBUGGER' | 'REVIEWER' | 'TESTER' | 'RESEARCHER';
 
 export interface SubagentTask { taskId: string; role: SpecialistRole; prompt: string; context: string; tools?: string[]; timeoutMs?: number; maxToolCalls?: number; model?: ModelDefinition; provider?: ProviderProfile; effort?: string; agent?: string }
-export interface SubagentResult { taskId: string; role: SpecialistRole; completed: boolean; findings: string; filesInspected: string[]; filesModified: string[]; evidence: string[]; testResults: string[]; remainingIssues: string[]; error?: string; }
+export interface SubagentResult { taskId: string; role: SpecialistRole; completed: boolean; findings: string; filesInspected: string[]; filesModified: string[]; evidence: string[]; testResults: string[]; remainingIssues: string[]; error?: string; usage?: TokenUsage; executionId?: string; }
 
 const ROLE_INSTRUCTIONS: Record<SpecialistRole, string> = {
   EXPLORER: 'Explore workspace and architecture. Read-only. Return findings with evidence.',
@@ -23,7 +24,7 @@ const ROLE_INSTRUCTIONS: Record<SpecialistRole, string> = {
 export class SubagentOrchestrator {
   constructor(private readonly engine: ExecutionEngine = new LocalExecutionEngine()) {}
 
-  async dispatch(tasks: SubagentTask[], ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode; maxConcurrency?: number }): Promise<SubagentResult[]> {
+  async dispatch(tasks: SubagentTask[], ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode; maxConcurrency?: number; contextAccounting?: ContextAccountingService; promptCacheRegistry?: PromptCacheRegistry; parentExecutionId?: string; promptCacheKey?: string }): Promise<SubagentResult[]> {
     const maxConcurrency = Math.max(1, ctx.maxConcurrency ?? 1);
     const results: SubagentResult[] = [];
     for (let index = 0; index < tasks.length; index += maxConcurrency) {
@@ -36,14 +37,45 @@ export class SubagentOrchestrator {
     return results;
   }
 
-  async runOne(task: SubagentTask, ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode }): Promise<SubagentResult> {
+  async runOne(task: SubagentTask, ctx: { model: ModelDefinition; provider: ProviderProfile; apiKey?: string; headers: Record<string,string>; runtime: ToolRuntime; mode?: Mode; contextAccounting?: ContextAccountingService; promptCacheRegistry?: PromptCacheRegistry; parentExecutionId?: string; promptCacheKey?: string }): Promise<SubagentResult> {
     const sessionService = new InMemorySessionService();
     const subagentId = `sub-${crypto.randomBytes(4).toString('hex')}`;
     const sessionId = `${subagentId}-session`;
+    const executionId = `subexec-${crypto.randomUUID()}`;
+    let lastUsage: TokenUsage | undefined;
     try {
       const llmModel = task.model ?? ctx.model;
       const llmProvider = task.provider ?? ctx.provider;
-      const llm = new OpenAiChatCompletionsLlm({ provider: llmProvider, model: llmModel, apiKey: ctx.apiKey, headers: ctx.headers });
+      const capability = ctx.promptCacheRegistry?.resolve(llmProvider, llmModel);
+      const llm = new OpenAiChatCompletionsLlm({
+        provider: llmProvider,
+        model: llmModel,
+        apiKey: ctx.apiKey,
+        headers: ctx.headers,
+        cacheCapability: capability,
+        promptCacheKey: capability?.promptCacheKey ? `${ctx.promptCacheKey ?? ''}:${task.taskId}` : undefined,
+        onUsage: (usage) => {
+          lastUsage = usage;
+          ctx.contextAccounting?.record({
+            ...usage,
+            contextWindowTokens: usage.contextWindowTokens ?? llmModel.contextWindowTokens,
+            contextUtilization: usage.contextUtilization ?? (usage.inputTokens !== undefined && llmModel.contextWindowTokens > 0 ? usage.inputTokens / llmModel.contextWindowTokens : undefined),
+          }, {
+            requestId: usage.requestId ?? 'unknown-subagent-request',
+            conversationId: ctx.runtime.conversationId,
+            sessionId,
+            executionId,
+            parentExecutionId: ctx.parentExecutionId,
+            protocol: llmProvider.protocol,
+            mode: task.role === 'IMPLEMENTER' ? 'agent' : 'ask',
+            agentId: `${task.role}:${subagentId}`,
+            maxOutputTokens: llmModel.maxOutputTokens,
+            contextWindowTokens: llmModel.contextWindowTokens,
+            timestamp: Date.now(),
+            promptStructureVersion: 1,
+          });
+        },
+      });
       const mode: Mode = task.role === 'IMPLEMENTER' ? 'agent' : 'ask';
       const effortNote = task.effort ? `\nReasoning effort: ${task.effort}.` : '';
       const agentNote = task.agent ? `\nRequested agent role: ${task.agent}.` : '';
@@ -64,7 +96,7 @@ export class SubagentOrchestrator {
         if (text) output += text;
       }
       await runner.close().catch(() => undefined);
-      return { taskId: task.taskId, role: task.role, completed: true, findings: output, filesInspected: [], filesModified: [], evidence: [], testResults: [], remainingIssues: [] };
+      return { taskId: task.taskId, role: task.role, completed: true, findings: output, filesInspected: [], filesModified: [], evidence: [], testResults: [], remainingIssues: [], usage: lastUsage, executionId };
     } catch (error) {
       return { taskId: task.taskId, role: task.role, completed: false, findings: '', filesInspected: [], filesModified: [], evidence: [], testResults: [], remainingIssues: [error instanceof Error ? error.message : String(error)], error: error instanceof Error ? error.message : String(error) };
     }

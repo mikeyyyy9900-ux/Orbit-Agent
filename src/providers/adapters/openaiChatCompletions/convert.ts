@@ -2,6 +2,7 @@ import type { FunctionDeclaration, Schema } from '@google/genai';
 import type { LlmRequest } from '@google/adk';
 import type { ModelDefinition } from '../../../shared/protocol';
 import { ProviderError } from '../../../shared/errors';
+import { PROMPT_SPLIT_MARKER } from '../../../adk/prompts';
 
 export interface OpenAiToolCall {
   id: string;
@@ -38,6 +39,13 @@ export interface ChatCompletionBody {
   tools?: OpenAiTool[];
   tool_choice?: 'auto' | 'none' | 'required';
   response_format?: { type: 'json_object' };
+  /** Explicit provider-native cache key. Only sent when provider capability allows it. */
+  prompt_cache_key?: string;
+}
+
+export interface ChatBodyOptions {
+  includeStreamUsage?: boolean;
+  promptCacheKey?: string;
 }
 
 export interface ConversionResult {
@@ -50,7 +58,12 @@ export function convertLlmRequest(request: LlmRequest, model: ModelDefinition): 
   const warnings: string[] = [];
   const messages: OpenAiMessage[] = [];
   const systemText = extractSystemInstruction(request.config?.systemInstruction);
-  if (systemText) messages.push({ role: 'system', content: systemText });
+  if (systemText) {
+    const [stable, ...dynamicParts] = systemText.split(PROMPT_SPLIT_MARKER);
+    if (stable.trim()) messages.push({ role: 'system', content: stable.trim() });
+    const dynamic = dynamicParts.join(PROMPT_SPLIT_MARKER).trim();
+    if (dynamic) messages.push({ role: 'system', content: dynamic });
+  }
 
   for (const content of request.contents ?? []) {
     const role = content.role === 'model' ? 'assistant' : 'user';
@@ -143,6 +156,7 @@ export function buildChatBody(
   request: LlmRequest,
   model: ModelDefinition,
   stream: boolean,
+  options: ChatBodyOptions = {},
 ): { body: ChatCompletionBody; warnings: string[] } {
   const { messages, tools, warnings } = convertLlmRequest(request, model);
   const config = request.config;
@@ -162,7 +176,8 @@ export function buildChatBody(
     stream,
     max_tokens: maxTokens,
   };
-  if (stream) body.stream_options = { include_usage: true };
+  if (stream && options.includeStreamUsage !== false) body.stream_options = { include_usage: true };
+  if (options.promptCacheKey) body.prompt_cache_key = options.promptCacheKey;
   if (typeof config?.temperature === 'number') body.temperature = config.temperature;
   if (typeof config?.topP === 'number') body.top_p = config.topP;
   if (Array.isArray(config?.stopSequences) && config.stopSequences.length > 0) body.stop = config.stopSequences;
@@ -180,7 +195,8 @@ export function convertTools(tools: NonNullable<LlmRequest['config']>['tools']):
   const result: OpenAiTool[] = [];
   for (const group of tools ?? []) {
     const declarations = (group as { functionDeclarations?: FunctionDeclaration[] }).functionDeclarations;
-    for (const declaration of declarations ?? []) {
+    const sorted = [...(declarations ?? [])].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+    for (const declaration of sorted) {
       if (!declaration.name) continue;
       result.push({
         type: 'function',

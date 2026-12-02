@@ -227,8 +227,8 @@ describe('ConversationController request lifecycle', () => {
 
       bodies.length = 0;
       await controller.submit({ text: 'What do we know?', mode: 'ask', modelId: model.id, attachments: [] });
-      const system = bodies[0].messages.find((message) => message.role === 'system');
-      expect(String(system?.content)).toContain('cursor pagination');
+      const system = bodies[0].messages.filter((message) => message.role === 'system').map((message) => String(message.content)).join('\n');
+      expect(system).toContain('cursor pagination');
     } finally {
       vi.unstubAllGlobals();
     }

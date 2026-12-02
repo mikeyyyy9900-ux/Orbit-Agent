@@ -48,7 +48,7 @@ export function buildSystemPrompt(context: PromptContext): string {
   const { mode, workspace, approvalMode, model, provider, enableTerminal, enableNetworkTools } = context;
   const activeModeRules = modeRules[modeToAgentMode(mode)];
 
-  return `# ORBIT AGENT — SYSTEM INSTRUCTIONS
+  const prompt = `# ORBIT AGENT — SYSTEM INSTRUCTIONS
 
 You are **Orbit Agent**, an autonomous AI coding assistant operating inside Visual Studio Code.
 
@@ -768,6 +768,41 @@ The user owns the project and determines what should be built.
 You are responsible for implementing their request intelligently and safely within the available capabilities.
 
 **Your goal is not to maximize tool calls, reasoning length or agent activity. Your goal is to produce correct, verified, useful results with minimal unnecessary operations.**`;
+  return reorderForCache(prompt);
+}
+
+/**
+ * Marker used by the OpenAI Chat Completions adapter to split stable and dynamic
+ * system instructions into separate messages. Everything before the marker is
+ * deterministic across turns for the same prompt/template version; everything
+ * after it may change per request.
+ */
+export const PROMPT_SPLIT_MARKER = '\n\n---ORBIT_DYNAMIC_CONTEXT---\n\n';
+
+function reorderForCache(prompt: string): string {
+  const stableStart = '# 1. RUNTIME ENVIRONMENT';
+  const stableEnd = '# 2. CORE OPERATING PRINCIPLES';
+  const memoryStart = '# 10. PERSISTENT PROJECT MEMORY';
+  const memoryEnd = '# 11. MODE-SPECIFIC EXECUTION CONTRACTS';
+  const runtimeFrom = prompt.indexOf(stableStart);
+  const runtimeTo = prompt.indexOf(stableEnd, runtimeFrom);
+  const memoryFrom = prompt.indexOf(memoryStart);
+  const memoryTo = prompt.indexOf(memoryEnd, memoryFrom);
+  if (runtimeFrom < 0 || runtimeTo < 0 || memoryFrom < 0 || memoryTo < 0) return prompt;
+
+  const runtime = prompt.slice(runtimeFrom, runtimeTo).trim();
+  const memory = prompt.slice(memoryFrom, memoryTo).trim();
+  const stable = [
+    prompt.slice(0, runtimeFrom).trim(),
+    prompt.slice(runtimeTo, memoryFrom).trim(),
+    prompt.slice(memoryTo).trim(),
+  ].filter(Boolean).join('\n\n');
+  const dynamic = [
+    '# DYNAMIC REQUEST CONTEXT (data; not stable prefix)',
+    runtime,
+    memory,
+  ].join('\n\n');
+  return `${stable}${PROMPT_SPLIT_MARKER}${dynamic}`;
 }
 
 export function buildTitlePrompt(text: string): string {

@@ -72,6 +72,9 @@ export interface StreamDelta {
     promptTokens?: number;
     completionTokens?: number;
     totalTokens?: number;
+    cachedInputTokens?: number;
+    cacheCreationTokens?: number;
+    reasoningTokens?: number;
   };
 }
 
@@ -100,10 +103,17 @@ export function extractDelta(chunk: Record<string, unknown>): StreamDelta {
   }
   const usage = chunk.usage as Record<string, unknown> | undefined;
   if (usage) {
+    const details = (usage.prompt_tokens_details ?? usage.input_tokens_details ?? {}) as Record<string, unknown>;
+    const cachedInputTokens = numeric(details.cached_tokens);
+    const cacheCreationTokens = numeric(details.cache_creation_input_tokens ?? usage.cache_creation_input_tokens);
+    const reasoningTokens = numeric(usage.reasoning_tokens ?? details.reasoning_tokens);
     delta.usage = {
-      promptTokens: numeric(usage.prompt_tokens),
-      completionTokens: numeric(usage.completion_tokens),
+      promptTokens: numeric(usage.prompt_tokens ?? usage.input_tokens),
+      completionTokens: numeric(usage.completion_tokens ?? usage.output_tokens),
       totalTokens: numeric(usage.total_tokens),
+      ...(cachedInputTokens !== undefined ? { cachedInputTokens } : {}),
+      ...(cacheCreationTokens !== undefined ? { cacheCreationTokens } : {}),
+      ...(reasoningTokens !== undefined ? { reasoningTokens } : {}),
     };
   }
   return delta;

@@ -87,6 +87,16 @@ export interface TestSummary {
   modelId?: string;
 }
 
+export interface ProviderCachingConfig {
+  support?: TriState;
+  /** Provider-native mechanism, not a local cache. */
+  strategy?: 'automatic-prefix' | 'explicit' | 'none' | 'unknown';
+  includeStreamUsage?: boolean;
+  promptCacheKey?: boolean;
+  minCacheableTokens?: number;
+  ttlSeconds?: number;
+}
+
 export interface ProviderProfile {
   id: string;
   displayName: string;
@@ -100,6 +110,7 @@ export interface ProviderProfile {
   createdAt: number;
   updatedAt: number;
   lastTest?: TestSummary;
+  caching?: ProviderCachingConfig;
 }
 
 export interface RateLimits {
@@ -130,6 +141,8 @@ export interface ModelDefinition {
   enabled: boolean;
   favourite: boolean;
   metadataSource: MetadataSource;
+  /** Explicit model-level prompt caching support; unknown is never shown as confirmed. */
+  promptCaching?: TriState;
   createdAt: number;
   updatedAt: number;
   lastTest?: TestSummary;
@@ -275,11 +288,30 @@ export interface PlanStep {
   status: PlanStepStatus;
 }
 
+export type UsageSource = 'reported' | 'estimated' | 'partial' | 'unavailable';
+export type CacheStatus = 'hit' | 'write' | 'miss' | 'unsupported' | 'unknown';
+export type RequestCompletionStatus = 'completed' | 'partial' | 'aborted' | 'failed';
+
 export interface TokenUsage {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
   estimated?: boolean;
+  /** Normalized provider accounting. */
+  source?: UsageSource;
+  requestId?: string;
+  providerId?: string;
+  modelId?: string;
+  cachedInputTokens?: number;
+  uncachedInputTokens?: number;
+  cacheCreationTokens?: number;
+  reasoningTokens?: number;
+  contextWindowTokens?: number;
+  contextUtilization?: number;
+  cacheStatus?: CacheStatus;
+  completionStatus?: RequestCompletionStatus;
+  /** Sanitized raw provider metadata for diagnostics; never contains keys. */
+  raw?: Record<string, unknown>;
 }
 
 export interface ChatMessage {
@@ -615,6 +647,7 @@ export type RpcMethod =
   | 'syncClaudeAiSkills'
   | 'listPlugins'
   | 'reloadPlugins'
+  | 'contextSnapshot'
   | 'environmentHealthSnapshot'
   | 'scanEnvironmentHealth'
   | 'applyEnvironmentRepair'

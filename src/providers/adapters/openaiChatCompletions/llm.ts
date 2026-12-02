@@ -2,6 +2,8 @@ import { BaseLlm, type LlmRequest, type LlmResponse } from '@google/adk';
 import type { GenerateContentResponseUsageMetadata } from '@google/genai';
 import type { ModelDefinition, ProviderProfile, TokenUsage } from '../../../shared/protocol';
 import { ProviderError, normalizeProviderError } from '../../../shared/errors';
+import { normalizeProviderUsage } from '../../../application/contextAccounting/usageNormalizer';
+import type { PromptCacheCapability } from '../../../application/contextAccounting/types';
 import { buildChatBody, parseToolArguments, type ChatCompletionBody, type OpenAiMessage } from './convert';
 import { extractDelta, parseSseStream } from './sse';
 
@@ -14,6 +16,10 @@ export interface OpenAiLlmOptions {
   onUsage?: (usage: TokenUsage) => void;
   onWarnings?: (warnings: string[]) => void;
   fetchImpl?: typeof fetch;
+  /** Provider-native prompt cache capability. No local fake cache is implemented. */
+  cacheCapability?: PromptCacheCapability;
+  /** Stable, non-secret cache key for providers that explicitly support one. */
+  promptCacheKey?: string;
 }
 
 interface AccumulatedToolCall {
@@ -31,6 +37,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
   private readonly onUsage?: (usage: TokenUsage) => void;
   private readonly onWarnings?: (warnings: string[]) => void;
   private readonly fetchImpl: typeof fetch;
+  private readonly cacheCapability?: PromptCacheCapability;
+  private readonly promptCacheKey?: string;
 
   constructor(options: OpenAiLlmOptions) {
     super({ model: options.model.remoteModelId });
@@ -42,6 +50,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     this.onUsage = options.onUsage;
     this.onWarnings = options.onWarnings;
     this.fetchImpl = options.fetchImpl ?? fetch;
+    this.cacheCapability = options.cacheCapability;
+    this.promptCacheKey = options.promptCacheKey;
   }
 
   async *generateContentAsync(
@@ -51,16 +61,20 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
   ): AsyncGenerator<LlmResponse, void, void> {
     const supportsStreaming = this.definition.capabilities.streaming !== 'unsupported';
     const wantsStream = stream && supportsStreaming;
-    const { body, warnings } = buildChatBody(request, this.definition, wantsStream);
+    const requestId = newRequestId();
+    const { body, warnings } = buildChatBody(request, this.definition, wantsStream, {
+      includeStreamUsage: this.cacheCapability?.includeStreamUsage ?? this.provider.providerType === 'openai',
+      promptCacheKey: this.cacheCapability?.promptCacheKey ? this.promptCacheKey : undefined,
+    });
     if (warnings.length > 0) this.onWarnings?.(warnings);
 
     if (!wantsStream) {
-      yield await this.generateOnce(body, abortSignal);
+      yield await this.generateOnce(body, abortSignal, requestId);
       return;
     }
 
     try {
-      yield* this.streamOnce(body, abortSignal);
+      yield* this.streamOnce(body, abortSignal, requestId);
     } catch (error) {
       const normalized = error instanceof ProviderError ? error : normalizeProviderError(error, {
         providerName: this.provider.displayName,
@@ -70,7 +84,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         (normalized.status === 400 && /stream/i.test(normalized.message))
       ) {
         const fallback = { ...body, stream: false, stream_options: undefined };
-        yield await this.generateOnce(fallback, abortSignal);
+        yield await this.generateOnce(fallback, abortSignal, newRequestId());
         return;
       }
       throw normalized;
@@ -84,7 +98,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     );
   }
 
-  private async *streamOnce(body: ChatCompletionBody, signal?: AbortSignal): AsyncGenerator<LlmResponse, void, void> {
+  private async *streamOnce(body: ChatCompletionBody, signal?: AbortSignal, requestId = newRequestId()): AsyncGenerator<LlmResponse, void, void> {
     const response = await this.request(body, signal);
     if (!response.body) {
       throw new ProviderError('malformed-response', 'The provider returned an empty streaming response.');
@@ -92,6 +106,16 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
 
     const toolCalls = new Map<number, AccumulatedToolCall>();
     let usage: TokenUsage | undefined;
+    let lastUsageRaw: Record<string, unknown> | undefined;
+    let lastUsageSignature = '';
+    const emitUsage = (raw: Record<string, unknown> | undefined, completionStatus: 'completed' | 'partial' | 'aborted' | 'failed') => {
+      if (!raw) return;
+      const signature = JSON.stringify(raw);
+      if (signature === lastUsageSignature && completionStatus !== 'completed') return;
+      lastUsageSignature = signature;
+      usage = this.normalizeUsage(raw, requestId, completionStatus);
+      this.onUsage?.(usage);
+    };
 
     for await (const data of parseSseStream(response.body)) {
       let chunk: Record<string, unknown>;
@@ -126,12 +150,13 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         toolCalls.set(call.index, existing);
       }
       if (delta.usage) {
-        usage = {
-          inputTokens: delta.usage.promptTokens,
-          outputTokens: delta.usage.completionTokens,
-          totalTokens: delta.usage.totalTokens,
+        lastUsageRaw = {
+          prompt_tokens: delta.usage.promptTokens,
+          completion_tokens: delta.usage.completionTokens,
+          total_tokens: delta.usage.totalTokens,
+          prompt_tokens_details: { cached_tokens: delta.usage.cachedInputTokens, cache_creation_input_tokens: delta.usage.cacheCreationTokens, reasoning_tokens: delta.usage.reasoningTokens },
         };
-        this.onUsage?.(usage);
+        emitUsage(lastUsageRaw, 'partial');
       }
     }
 
@@ -150,6 +175,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         };
       });
 
+    emitUsage(lastUsageRaw, 'completed');
     if (parts.length > 0) {
       yield {
         content: { role: 'model', parts },
@@ -168,7 +194,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     };
   }
 
-  private async generateOnce(body: ChatCompletionBody, signal?: AbortSignal): Promise<LlmResponse> {
+  private async generateOnce(body: ChatCompletionBody, signal?: AbortSignal, requestId = newRequestId()): Promise<LlmResponse> {
     const requestBody = { ...body, stream: false, stream_options: undefined };
     const response = await this.request(requestBody, signal);
     let parsed: Record<string, unknown>;
@@ -211,13 +237,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     }
 
     const usage = parsed.usage as Record<string, unknown> | undefined;
-    const tokenUsage: TokenUsage | undefined = usage
-      ? {
-          inputTokens: numeric(usage.prompt_tokens),
-          outputTokens: numeric(usage.completion_tokens),
-          totalTokens: numeric(usage.total_tokens),
-        }
-      : undefined;
+    const tokenUsage: TokenUsage | undefined = usage ? this.normalizeUsage(usage, requestId, 'completed') : undefined;
     if (tokenUsage) this.onUsage?.(tokenUsage);
 
     return {
@@ -264,7 +284,20 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     }
     return response;
   }
+
+  private normalizeUsage(raw: Record<string, unknown>, requestId: string, completionStatus: 'completed' | 'partial' | 'aborted' | 'failed'): TokenUsage {
+    return normalizeProviderUsage({
+      raw,
+      provider: this.provider,
+      model: this.definition,
+      capability: this.cacheCapability,
+      requestId,
+      completionStatus,
+    });
+  }
 }
+
+function newRequestId(): string { return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; }
 
 export function buildHeaders(
   provider: ProviderProfile,
@@ -328,6 +361,7 @@ function toUsageMetadata(usage: TokenUsage | undefined): GenerateContentResponse
     promptTokenCount: usage.inputTokens,
     candidatesTokenCount: usage.outputTokens,
     totalTokenCount: usage.totalTokens,
+    cachedContentTokenCount: usage.cachedInputTokens,
   };
 }
 

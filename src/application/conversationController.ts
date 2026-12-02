@@ -45,6 +45,12 @@ import { LearningStore, type LearningInput } from './learning/LearningStore';
 import { createSelfHealingEngine, type SelfHealingEngine, type ApprovalDecision, type EnvironmentEvent } from './selfHealing';
 import { DEFAULT_SELF_LEARNING_SETTINGS, SelfLearningEngine } from './selfLearning/SelfLearningEngine';
 import { createSelfLearningMemoryStore } from './selfLearning/createMemoryStore';
+import {
+  ContextAccountingService,
+  ContextBudgetManager,
+  PromptCacheRegistry,
+  PromptFingerprintingService,
+} from './contextAccounting';
 import type { MemoryScope, SelfLearningMemory, TaskOutcome } from './selfLearning/types';
 import { abortLearning, toolLearning, userCorrectionLearning, verificationLearning } from './learning/LearningEngine';
 import type { LearningView } from '../shared/protocol';
@@ -104,6 +110,11 @@ export class ConversationController {
   private readonly learning: LearningStore;
   private readonly selfHealing: SelfHealingEngine;
   private readonly selfLearning: SelfLearningEngine;
+  private readonly contextAccounting = new ContextAccountingService();
+  private readonly contextBudget = new ContextBudgetManager();
+  private readonly promptCacheRegistry = new PromptCacheRegistry();
+  private readonly promptFingerprinting = new PromptFingerprintingService();
+  private promptCacheKey?: string;
   private selfHealingTimer?: NodeJS.Timeout;
   private learningBypass = false;
   private readonly skillHooks: SkillHookRunner;
@@ -284,6 +295,12 @@ export class ConversationController {
 
   async refreshState(): Promise<void> {
     this.selfLearning.updateSettings(selfLearningSettings());
+    const ctxConfig = vscode.workspace.getConfiguration('orbit');
+    this.contextBudget.updateThresholds({
+      warning: ctxConfig.get<number>('contextWarningThreshold', 0.7),
+      pressure: ctxConfig.get<number>('contextPressureThreshold', 0.85),
+      critical: ctxConfig.get<number>('contextCriticalThreshold', 0.95),
+    });
     const state = await this.buildStateSafe();
     this.bridge.broadcast({ type: 'state', state });
   }
@@ -564,6 +581,12 @@ export class ConversationController {
     await this.refreshState();
     void this.configService.touchRecentModel(model.id);
 
+    this.contextAccounting.registerCapability(this.promptCacheRegistry.resolve(provider, model));
+    this.promptCacheKey = this.promptFingerprinting.fingerprint(
+      `${provider.id}:${model.id}:${conversation.id}`,
+      '',
+      [],
+    ).fingerprint;
     const pathGuard = new PathGuard(vscode.workspace.workspaceFolders);
     const history = this.buildHistory(new Set([userMessage.id, assistantMessage.id]));
     const learningContext = this.learning.context(workspace.root);
@@ -650,6 +673,12 @@ export class ConversationController {
         getTodos: () => this.getTodos(),
         askQuestion: (questions) => this.askQuestion(questions),
         toolPermissions: this.toolPermissions,
+        contextAccounting: this.contextAccounting,
+        contextBudget: this.contextBudget,
+        promptCacheRegistry: this.promptCacheRegistry,
+        executionId: this.activeExecution?.record.executionId,
+        sessionId: this.conversation?.id,
+        promptCacheKey: this.promptCacheKey,
         learningGuard: (toolName, fingerprint) => this.learningBypass
           ? {}
           : this.learning.guard(toolName, fingerprint, getWorkspaceInfo().root),
@@ -1527,7 +1556,14 @@ export class ConversationController {
         effort: input.effort,
         agent: input.agent,
       },
-      { model, provider, apiKey: auth.apiKey, headers: auth.headers, runtime },    );
+      {
+        model, provider, apiKey: auth.apiKey, headers: auth.headers, runtime,
+        contextAccounting: runtime.contextAccounting ?? this.contextAccounting,
+        promptCacheRegistry: runtime.promptCacheRegistry ?? this.promptCacheRegistry,
+        parentExecutionId: runtime.executionId ?? this.activeExecution?.record.executionId,
+        promptCacheKey: this.promptCacheKey,
+      },
+    );
     this.subagentRuns[this.subagentRuns.length - 1] = `${input.role}: ${result.completed ? 'completed' : 'failed'}`;
     this.broadcastExecution();
     return result;
@@ -1711,6 +1747,27 @@ export class ConversationController {
     await this.learning.settled();
     const workspaceRoot = getWorkspaceInfo().root;
     return this.learning.list(workspaceRoot).map((item) => ({ ...item }));
+  }
+
+  /** Context/cache telemetry snapshot for the current conversation. */
+  async contextSnapshot() {
+    const state = this.configService.config;
+    const model = resolveModel(state, this.conversation, this.conversation?.mode ?? 'agent');
+    const baseSnapshot = this.contextAccounting.snapshot({ conversationId: this.conversation?.id ?? undefined });
+    const currentTokens = baseSnapshot.conversation.reportedInputTokens + baseSnapshot.conversation.outputTokens;
+    const budget = this.contextBudget.calculate(model, currentTokens, Number(vscode.workspace.getConfiguration('orbit').get<number>('contextSafetyMargin', 0.15)));
+    return {
+      ...this.contextAccounting.snapshot({
+        conversationId: this.conversation?.id ?? undefined,
+        modelContextWindow: model.contextWindowTokens,
+        maxOutputTokens: model.maxOutputTokens,
+        warnings: budget.known && budget.utilization !== undefined && budget.utilization >= 0.95 ? ['Context window critically high'] : [],
+      }),
+      budget,
+      providerId: model.providerId,
+      modelId: model.id,
+      cost: calculateCost(model, baseSnapshot.conversation),
+    };
   }
 
   /** Self-learning intelligence. */
@@ -2077,7 +2134,7 @@ function resolveModel(
     models: ModelDefinition[];
     defaults: { askModelId?: string; planModelId?: string; agentModelId?: string };
   },
-  conversation: Conversation,
+  conversation: Pick<Conversation, 'modelId'> | null,
   mode: Mode,
   requestedId?: string,
 ): ModelDefinition {
@@ -2089,7 +2146,7 @@ function resolveModel(
         : config.defaults.agentModelId;
   const candidateId =
     requestedId ??
-    conversation.modelId ??
+    conversation?.modelId ??
     defaultId ??
     config.models.find((model) => model.enabled)?.id;
   if (!candidateId) {
@@ -2172,5 +2229,24 @@ function selfLearningSettings() {
     allowExternalEmbeddings: false,
     confidenceDecay: config.get<boolean>('confidenceDecay', true),
     quarantineSuspicious: config.get<boolean>('quarantineSuspicious', true),
+  };
+}
+
+function calculateCost(model: ModelDefinition, totals: { reportedInputTokens: number; cachedInputTokens: number; cacheCreationTokens: number; outputTokens: number }) {
+  const pricing = model.pricing;
+  if (!pricing || !pricing.currency) return undefined;
+  const input = pricing.inputPerMillion;
+  const cached = pricing.cachedInputPerMillion;
+  const output = pricing.outputPerMillion;
+  const fresh = Math.max(0, totals.reportedInputTokens - totals.cachedInputTokens - totals.cacheCreationTokens);
+  return {
+    currency: pricing.currency,
+    uncachedInputCost: input === undefined ? undefined : (fresh / 1_000_000) * input,
+    cachedInputCost: cached === undefined ? undefined : (totals.cachedInputTokens / 1_000_000) * cached,
+    cacheCreationCost: input === undefined ? undefined : (totals.cacheCreationTokens / 1_000_000) * input,
+    outputCost: output === undefined ? undefined : (totals.outputTokens / 1_000_000) * output,
+    totalCost: input === undefined || cached === undefined || output === undefined
+      ? undefined
+      : ((fresh / 1_000_000) * input) + ((totals.cachedInputTokens / 1_000_000) * cached) + ((totals.cacheCreationTokens / 1_000_000) * input) + ((totals.outputTokens / 1_000_000) * output),
   };
 }

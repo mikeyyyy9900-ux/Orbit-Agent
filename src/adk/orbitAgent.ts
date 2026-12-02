@@ -30,6 +30,7 @@ import { OrbitError, ProviderError, normalizeProviderError } from '../shared/err
 import { computeContextBudget, estimateTokens, truncateToTokens } from '../context/tokenBudget';
 import { ContextAssembler } from '../application/context/ContextAssembler';
 import type { ToolRuntime } from '../tools/types';
+import type { ContextAccountingService, ContextBudgetManager, PromptCacheRegistry } from '../application/contextAccounting';
 import type { ApprovalService } from '../application/approvalService';
 import type { PathGuard } from '../security/pathGuard';
 import type { ToolPermissionRegistry } from '../security/ToolPermissionRegistry';
@@ -38,7 +39,8 @@ import type { TestingIntegration } from '../application/testing/TestingIntegrati
 import type { McpManager } from '../application/mcp/McpManager';
 import type { SpecialistRole, SubagentResult } from '../application/subagents/SubagentOrchestrator';
 import { OpenAiChatCompletionsLlm } from '../providers/adapters/openaiChatCompletions/llm';
-import { buildSystemPrompt } from './prompts';
+import { buildSystemPrompt, PROMPT_SPLIT_MARKER } from './prompts';
+import { PromptFingerprintingService } from '../application/contextAccounting/PromptFingerprintingService';
 import { LocalExecutionEngine, type ExecutionEngine } from '../tools/executionEngine';
 
 export interface AgentRunParams {
@@ -77,6 +79,12 @@ export interface AgentRunParams {
   getTodos: () => TodoItem[];
   askQuestion: (questions: QuestionConfig[]) => Promise<QuestionAnswer[]>;
   toolPermissions?: ToolPermissionRegistry;
+  contextAccounting?: ContextAccountingService;
+  contextBudget?: ContextBudgetManager;
+  promptCacheRegistry?: PromptCacheRegistry;
+  executionId?: string;
+  sessionId?: string;
+  promptCacheKey?: string;
   /** Host-owned persistent learning guard. Advisory warnings or hard blocks. */
   learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   commandTimeoutMs?: number;
@@ -162,7 +170,60 @@ export class OrbitAgentRuntime {
         session = (await this.sessionService.getSession({ appName: APP_NAME, userId: USER_ID, sessionId })) ?? session;
       }
 
-      const usage: TokenUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, estimated: true };
+      const executionId = params.executionId ?? `exec-${crypto.randomUUID()}`;
+      const cacheCapability = params.promptCacheRegistry?.resolve(params.provider, params.model);
+      const tools = this.executionEngine.createTools({
+        ...({
+          conversationId: params.conversationId,
+          messageId: params.messageId,
+          mode: params.mode,
+          approvalMode: params.approvalMode,
+          signal: params.signal,
+          pathGuard: params.pathGuard,
+          approvals: params.approvals,
+          enableTerminal: params.enableTerminal,
+          enableNetworkTools: params.enableNetworkTools,
+          workspaceTrusted: params.workspace.trusted,
+          workspaceRoot: params.pathGuard.workspaceRoots[0] ?? params.workspace.root ?? process.cwd(),
+          emitTool: params.emitTool,
+          setPlan: params.setPlan,
+          getPlan: params.getPlan,
+          openFile: params.openFile,
+          refreshDiagnostics: params.refreshDiagnostics,
+          remember: params.remember,
+          setTodos: params.setTodos,
+          getTodos: params.getTodos,
+          askQuestion: params.askQuestion,
+          toolPermissions: params.toolPermissions,
+          contextAccounting: params.contextAccounting,
+          contextBudget: params.contextBudget,
+          promptCacheRegistry: params.promptCacheRegistry,
+          executionId,
+          learningGuard: params.learningGuard,
+          commandTimeoutMs: params.commandTimeoutMs,
+          skills: params.skills,
+          disallowedTools: params.disallowedTools,
+          skillHook: params.skillHook,
+          testing: params.testing,
+          mcp: params.mcp,
+          delegateTask: params.delegateTask,
+        } as ToolRuntime),
+      }, params.mode).filter((tool) => !params.disallowedTools?.includes(toolName(tool)));
+      const systemInstruction = buildSystemPrompt({
+        mode: params.mode,
+        workspace: params.workspace,
+        approvalMode: params.approvalMode,
+        model: params.model,
+        provider: params.provider,
+        enableTerminal: params.enableTerminal,
+        enableNetworkTools: params.enableNetworkTools,
+        memoryFacts: params.memoryFacts,
+        workspaceContext: params.workspaceContext,
+      });
+      const [stablePrefix = '', ...dynamicParts] = systemInstruction.split(PROMPT_SPLIT_MARKER);
+      const fingerprint = new PromptFingerprintingService().fingerprint(stablePrefix, dynamicParts.join(PROMPT_SPLIT_MARKER), tools.map((tool) => toolName(tool)));
+      const previousPrefixFingerprint = params.contextAccounting?.lastPrefixFingerprint;
+      let lastUsage: TokenUsage | undefined;
       const toolRuntime: ToolRuntime = {
         conversationId: params.conversationId,
         messageId: params.messageId,
@@ -185,6 +246,10 @@ export class OrbitAgentRuntime {
         getTodos: params.getTodos,
         askQuestion: params.askQuestion,
         toolPermissions: params.toolPermissions,
+        contextAccounting: params.contextAccounting,
+        contextBudget: params.contextBudget,
+        promptCacheRegistry: params.promptCacheRegistry,
+        executionId,
         learningGuard: params.learningGuard,
         commandTimeoutMs: params.commandTimeoutMs,
         skills: params.skills,
@@ -202,32 +267,43 @@ export class OrbitAgentRuntime {
         headers: params.headers,
         onReasoning: params.onReasoning,
         onWarnings: params.onWarnings,
+        cacheCapability,
+        promptCacheKey: params.promptCacheKey,
         onUsage: (next) => {
-          usage.inputTokens = (usage.inputTokens ?? 0) + (next.inputTokens ?? 0);
-          usage.outputTokens = (usage.outputTokens ?? 0) + (next.outputTokens ?? 0);
-          usage.totalTokens = (usage.totalTokens ?? 0) + (next.totalTokens ?? 0);
-          params.onUsage({ ...usage });
+          lastUsage = next;
+          params.contextAccounting?.record({
+            ...next,
+            contextWindowTokens: next.contextWindowTokens ?? params.model.contextWindowTokens,
+            contextUtilization: next.contextUtilization ?? (next.inputTokens !== undefined && params.model.contextWindowTokens > 0
+              ? next.inputTokens / params.model.contextWindowTokens : undefined),
+          }, {
+            requestId: next.requestId ?? 'unknown-request',
+            conversationId: params.conversationId,
+            sessionId: sessionId,
+            executionId,
+            protocol: params.provider.protocol,
+            mode: params.mode,
+            agentId: 'main',
+            estimatedInputTokens: currentTokens,
+            maxOutputTokens: params.model.maxOutputTokens,
+            contextWindowTokens: params.model.contextWindowTokens,
+            timestamp: Date.now(),
+            promptStructureVersion: fingerprint.structureVersion,
+            toolSchemaVersion: fingerprint.toolSchemaVersion,
+            prefixFingerprint: fingerprint.fingerprint,
+            previousPrefixFingerprint,
+            prefixTokens: fingerprint.tokens,
+            cacheInvalidationReason: new PromptFingerprintingService().invalidationReason(previousPrefixFingerprint, fingerprint.fingerprint),
+          });
+          params.onUsage(next);
         },
       });
 
       const agent = new LlmAgent({
         name: 'orbit_agent',
         model: llm,
-        instruction: buildSystemPrompt({
-          mode: params.mode,
-          workspace: params.workspace,
-          approvalMode: params.approvalMode,
-          model: params.model,
-          provider: params.provider,
-          enableTerminal: params.enableTerminal,
-          enableNetworkTools: params.enableNetworkTools,
-          memoryFacts: params.memoryFacts,
-          workspaceContext: params.workspaceContext,
-        }),
-        tools: this.executionEngine.createTools(toolRuntime, params.mode).filter((tool) => {
-          const name = toolName(tool);
-          return !params.disallowedTools?.includes(name);
-        }),
+        instruction: systemInstruction,
+        tools,
         generateContentConfig: {
           temperature: params.mode === 'agent' ? 0.2 : 0.4,
         },
@@ -311,6 +387,15 @@ export class OrbitAgentRuntime {
         throw new ProviderError('cancelled', 'The request was cancelled.');
       }
 
+      const recorded = params.contextAccounting?.snapshot({ conversationId: params.conversationId, executionId }).execution;
+      const usage: TokenUsage = recorded ? {
+        inputTokens: recorded.reportedInputTokens || recorded.estimatedInputTokens || undefined,
+        outputTokens: recorded.outputTokens || undefined,
+        totalTokens: recorded.totalTokens || undefined,
+        cachedInputTokens: recorded.cachedInputTokens || undefined,
+        estimated: recorded.reportedInputTokens === 0,
+        source: recorded.reportedInputTokens > 0 ? 'reported' : 'estimated',
+      } : (lastUsage ?? { estimated: true });
       return { usage, steps, truncatedHistory: trimmed.truncated };
     } catch (error) {
       if (params.signal.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');

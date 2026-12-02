@@ -14,6 +14,7 @@ import type { SkillRegistry, SkillHookEvent } from '../application/skills/SkillR
 import type { TestingIntegration } from '../application/testing/TestingIntegration';
 import type { McpManager } from '../application/mcp/McpManager';
 import type { SpecialistRole, SubagentResult } from '../application/subagents/SubagentOrchestrator';
+import type { ContextAccountingService, ContextBudgetManager, PromptCacheRegistry } from '../application/contextAccounting';
 
 /**
  * Read-only capabilities plus host-controlled side effects. Nothing here is
@@ -44,6 +45,12 @@ export interface ToolRuntime {
   readonly askQuestion: (questions: QuestionConfig[]) => Promise<QuestionAnswer[]>;
   /** Central permission registry; when present every tool is gated by it. */
   readonly toolPermissions?: ToolPermissionRegistry;
+  /** Central token/cache accounting. Never mutated by tools directly. */
+  readonly contextAccounting?: ContextAccountingService;
+  readonly contextBudget?: ContextBudgetManager;
+  readonly promptCacheRegistry?: PromptCacheRegistry;
+  readonly executionId?: string;
+  readonly parentExecutionId?: string;
   /** Persistent lessons from past failures; can block exact repeated mistakes. */
   readonly learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   /** Runtime budget for child processes. */

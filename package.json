@@ -69,14 +69,16 @@
           "name": "Environment Health",
           "type": "webview",
           "icon": "media/orbit-activity.svg",
-          "contextualTitle": "Environment Health"
+          "contextualTitle": "Environment Health",
+          "visibility": "hidden"
         },
         {
           "id": "orbit.learningCenter",
           "name": "Agent Learning Center",
           "type": "webview",
           "icon": "media/orbit-activity.svg",
-          "contextualTitle": "Agent Learning Center"
+          "contextualTitle": "Agent Learning Center",
+          "visibility": "hidden"
         }
       ]
     },
@@ -604,6 +606,27 @@
           "default": 0,
           "minimum": 0,
           "description": "Optional memory retention in ms; 0 = retain."
+        },
+        "orbit.contextWarningThreshold": {
+          "type": "number",
+          "default": 0.7,
+          "minimum": 0.1,
+          "maximum": 0.99,
+          "description": "Context utilization warning threshold."
+        },
+        "orbit.contextPressureThreshold": {
+          "type": "number",
+          "default": 0.85,
+          "minimum": 0.1,
+          "maximum": 0.99,
+          "description": "Context pressure threshold."
+        },
+        "orbit.contextCriticalThreshold": {
+          "type": "number",
+          "default": 0.95,
+          "minimum": 0.1,
+          "maximum": 0.99,
+          "description": "Critical context threshold."
         }
       }
     }
