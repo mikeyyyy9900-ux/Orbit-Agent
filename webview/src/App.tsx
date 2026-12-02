@@ -21,7 +21,7 @@ import { Thread } from '@/components/Thread';
 import { ToastViewport } from '@/components/Toasts';
 import { QuestionFlow } from '@/components/QuestionFlow';
 import { WorkPanel } from '@/components/WorkPanel';
-import { ChangesPanel, ExecutionDetailsPanel } from '@/components/ChangesAndExecutionPanel';
+import { ChangesPanel } from '@/components/ChangesAndExecutionPanel';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ExtensionsDialog } from '@/components/ExtensionsDialog';
 
@@ -362,40 +362,14 @@ export function App() {
               onApprovePlan={() => void approvePlan()}
             />
 
-            {state.conversation?.changes?.length || (state.execution && (state.running || state.execution.resumable)) ? (
+            {/* Changes stay on the main screen; execution details live in Settings > Execution. */}
+            {state.conversation?.changes?.length ? (
               <div className="space-y-2 px-3">
-                {state.conversation?.changes?.length ? (
-                  <ChangesPanel
-                    changes={state.conversation.changes}
-                    onRevert={(path) => void revertChange(path)}
-                    onInspectDiff={(path) => void inspectChange(path)}
-                  />
-                ) : null}
-                {state.execution ? (
-                  <ExecutionDetailsPanel
-                    record={{
-                      executionId: state.execution.executionId,
-                      conversationId: state.execution.conversationId,
-                      state: state.execution.state,
-                      modelId: state.execution.modelId,
-                      providerId: state.execution.providerId,
-                      toolCallCount: state.execution.toolCallCount,
-                      recoveryAttempts: state.execution.recoveryAttempts,
-                    }}
-                    model={state.config.models.find((model) => model.id === state.execution?.modelId)?.displayName}
-                    provider={state.config.providers.find((provider) => provider.id === state.execution?.providerId)?.displayName}
-                    durationMs={state.execution.durationMs}
-                    verification={
-                      state.execution.verification
-                        ? [
-                            `${state.execution.verification.passed} passed`,
-                            `${state.execution.verification.failed} failed`,
-                            `${state.execution.verification.unverified} unverified`,
-                          ]
-                        : undefined
-                    }
-                  />
-                ) : null}
+                <ChangesPanel
+                  changes={state.conversation.changes}
+                  onRevert={(path) => void revertChange(path)}
+                  onInspectDiff={(path) => void inspectChange(path)}
+                />
               </div>
             ) : null}
 
@@ -477,6 +451,7 @@ export function App() {
           onDeleteMemory={(id) => void deleteMemory(id)}
           toast={toast}
           refresh={refresh}
+          execution={state.execution}
         />
 
         <ToastViewport

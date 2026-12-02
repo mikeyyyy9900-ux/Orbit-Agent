@@ -4,6 +4,7 @@ import type { ModelDefinition, ProviderProfile, TokenUsage } from '../../../shar
 import { OrbitError, ProviderError, normalizeProviderError } from '../../../shared/errors';
 import { normalizeProviderUsage } from '../../../application/contextAccounting/usageNormalizer';
 import type { PromptCacheCapability } from '../../../application/contextAccounting/types';
+import { transientBackoffMs } from '../../../application/execution/recovery/RecoveryService';
 import { buildChatBody, parseToolArguments, type ChatCompletionBody, type OpenAiMessage } from './convert';
 import { extractDelta, parseSseStream } from './sse';
 
@@ -24,6 +25,10 @@ export interface OpenAiLlmOptions {
   canStartRequest?: () => string | undefined;
   /** Per model-request timeout in ms (default 180s). */
   modelTimeoutMs?: number;
+  /** Bounded retries for transient provider/network failures (default 2). */
+  maxRetries?: number;
+  /** Retry accounting hook; called once per retry, not per first attempt. */
+  onRetry?: (attempt: number, error: unknown) => void;
 }
 
 interface AccumulatedToolCall {
@@ -45,6 +50,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
   private readonly promptCacheKey?: string;
   private readonly canStartRequest?: () => string | undefined;
   private readonly modelTimeoutMs: number;
+  private readonly maxRetries: number;
+  private readonly onRetry?: (attempt: number, error: unknown) => void;
 
   constructor(options: OpenAiLlmOptions) {
     super({ model: options.model.remoteModelId });
@@ -60,6 +67,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     this.promptCacheKey = options.promptCacheKey;
     this.canStartRequest = options.canStartRequest;
     this.modelTimeoutMs = Number.isFinite(options.modelTimeoutMs) ? Math.max(1, options.modelTimeoutMs!) : 180_000;
+    this.maxRetries = Number.isFinite(options.maxRetries) ? Math.max(0, Math.min(10, Math.floor(options.maxRetries!))) : 2;
+    this.onRetry = options.onRetry;
   }
 
   async *generateContentAsync(
@@ -110,7 +119,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
   }
 
   private async *streamOnce(body: ChatCompletionBody, signal?: AbortSignal, requestId = newRequestId()): AsyncGenerator<LlmResponse, void, void> {
-    const response = await this.request(body, signal);
+    const response = await this.requestWithRetry(body, signal);
     if (!response.body) {
       throw new ProviderError('malformed-response', 'The provider returned an empty streaming response.');
     }
@@ -207,7 +216,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
 
   private async generateOnce(body: ChatCompletionBody, signal?: AbortSignal, requestId = newRequestId()): Promise<LlmResponse> {
     const requestBody = { ...body, stream: false, stream_options: undefined };
-    const response = await this.request(requestBody, signal);
+    const response = await this.requestWithRetry(requestBody, signal);
     let parsed: Record<string, unknown>;
     try {
       parsed = (await response.json()) as Record<string, unknown>;
@@ -257,6 +266,27 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
       turnComplete: true,
       usageMetadata: toUsageMetadata(tokenUsage),
     };
+  }
+
+  /** Bounded retry with exponential backoff + jitter for transient provider/network failures. */
+  private async requestWithRetry(body: ChatCompletionBody, signal?: AbortSignal): Promise<Response> {
+    let attempt = 0;
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      // Host budget admission applies per attempt, not just the first.
+      const denial = this.canStartRequest?.();
+      if (denial) throw new OrbitError('budget-exceeded', denial);
+      try {
+        return await this.request(body, signal);
+      } catch (error) {
+        if (signal?.aborted) throw error; // never retry cancellation
+        const retryable = error instanceof ProviderError ? error.retryable : false;
+        if (!retryable || attempt >= this.maxRetries) throw error;
+        attempt += 1;
+        this.onRetry?.(attempt, error);
+        await sleepWithJitter(transientBackoffMs(attempt), signal);
+      }
+    }
   }
 
   private async request(body: ChatCompletionBody, signal?: AbortSignal): Promise<Response> {
@@ -309,6 +339,15 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
 }
 
 function newRequestId(): string { return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; }
+
+function sleepWithJitter(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(new ProviderError('cancelled', 'The request was cancelled.')); return; }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+    const onAbort = () => { clearTimeout(timer); reject(new ProviderError('cancelled', 'The request was cancelled.')); };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 export function buildHeaders(
   provider: ProviderProfile,

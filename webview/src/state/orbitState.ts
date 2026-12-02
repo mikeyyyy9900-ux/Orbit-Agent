@@ -15,7 +15,7 @@ import type {
 import { emptyConfig } from '@shared/protocol';
 import { defaultModelFor } from '@/lib/utils';
 
-export type SettingsTab = 'providers' | 'models' | 'defaults' | 'marketplace' | 'data';
+export type SettingsTab = 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution';
 export type ToastLevel = 'info' | 'success' | 'warning' | 'error';
 
 export interface ToastItem {

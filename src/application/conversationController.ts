@@ -722,6 +722,8 @@ export class ConversationController {
         maxModelRequests: budget.maxModelRequests,
         maxModelRequestMs: Number(vscode.workspace.getConfiguration('orbit').get<number>('maxModelRequestSeconds', 180)) * 1000,
         canStartModelRequest: () => this.admitOperation('model'),
+        maxRetries: budget.maxRetries,
+        onRetry: () => { this.budgetTracker?.recordRetry(); },
         canStartToolCall: () => this.admitOperation('tool'),
         registerHostMessageSink: (sink) => { this.hostMessageSink = sink; },
         recoveryInstruction: this.recoveryInstruction,

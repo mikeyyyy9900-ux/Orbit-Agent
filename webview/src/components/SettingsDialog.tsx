@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Database, Server, SlidersHorizontal, Store, Wrench } from 'lucide-react';
-import type { ApprovalMode, MemoryFact, PublicConfig, WorkspaceInfo } from '@shared/protocol';
+import { Activity, Database, Server, SlidersHorizontal, Store, Wrench } from 'lucide-react';
+import type { ApprovalMode, ExecutionView, MemoryFact, PublicConfig, WorkspaceInfo } from '@shared/protocol';
 import { rpc } from '@/lib/vscode';
 import { cn } from '@/lib/utils';
 import type { SettingsTab } from '@/state/orbitState';
@@ -19,6 +19,7 @@ import { ModelSettings } from './settings/ModelSettings';
 import { DefaultsSettings } from './settings/DefaultsSettings';
 import { DataSettings } from './settings/DataSettings';
 import { MarketplaceSettings } from './settings/MarketplaceSettings';
+import { ExecutionSettings } from './settings/ExecutionSettings';
 
 const TABS: Array<{
   value: SettingsTab;
@@ -30,6 +31,7 @@ const TABS: Array<{
   { value: 'defaults', label: 'Defaults', icon: SlidersHorizontal },
   { value: 'marketplace', label: 'Marketplace', icon: Store },
   { value: 'data', label: 'Data', icon: Database },
+  { value: 'execution', label: 'Execution', icon: Activity },
 ];
 
 export function SettingsDialog({
@@ -46,6 +48,7 @@ export function SettingsDialog({
   onDeleteMemory,
   toast,
   refresh,
+  execution,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -60,6 +63,7 @@ export function SettingsDialog({
   onDeleteMemory: (id: string) => void;
   toast: (level: 'info' | 'success' | 'warning' | 'error', message: string) => void;
   refresh: () => Promise<void>;
+  execution?: ExecutionView | null;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -133,6 +137,13 @@ export function SettingsDialog({
               </TabsContent>
               <TabsContent value="marketplace" className="mt-0">
                 <MarketplaceSettings actions={actions} open={open && tab === 'marketplace'} />
+              </TabsContent>
+              <TabsContent value="execution" className="mt-0">
+                <ExecutionSettings
+                  execution={execution ?? null}
+                  model={config.models.find((m) => m.id === execution?.modelId)?.displayName}
+                  provider={config.providers.find((p) => p.id === execution?.providerId)?.displayName}
+                />
               </TabsContent>
               <TabsContent value="data" className="mt-0">
                 <DataSettings

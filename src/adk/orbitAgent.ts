@@ -70,6 +70,10 @@ export interface AgentRunParams {
   maxModelRequests?: number;
   /** Per model-request timeout in ms. */
   maxModelRequestMs?: number;
+  /** Bounded LLM retry count for transient failures. */
+  maxRetries?: number;
+  /** Retry accounting callback. */
+  onRetry?: (attempt: number, error: unknown) => void;
   /** Pre-flight host admission checks. Undefined means no host budget constraint. */
   canStartModelRequest?: () => string | undefined;
   canStartToolCall?: (name: string) => string | undefined;
@@ -323,6 +327,8 @@ export class OrbitAgentRuntime {
         promptCacheKey: params.promptCacheKey,
         canStartRequest: params.canStartModelRequest,
         modelTimeoutMs: params.maxModelRequestMs,
+        maxRetries: params.maxRetries ?? 2,
+        onRetry: params.onRetry,
         onUsage: (next) => {
           lastUsage = next;
           params.contextAccounting?.record({
