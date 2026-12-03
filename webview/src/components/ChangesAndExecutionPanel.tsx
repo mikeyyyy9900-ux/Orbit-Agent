@@ -25,7 +25,7 @@ export function ChangesPanel({ changes, onRevert, onInspectDiff }: { changes: Ch
           <li key={`${change.kind}:${change.path}`} className="flex items-center gap-2">
             <span className={change.kind === 'deleted' ? 'text-[var(--orbit-danger)]' : change.kind === 'created' ? 'text-[var(--orbit-success)]' : 'text-muted-foreground'}>{change.kind}</span>
             <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => onInspectDiff?.(change.path)}>{change.path}</button>
-            <span className="font-mono text-muted-foreground">+{change.addedLines ?? 0} −{change.removedLines ?? 0}</span>
+            <span className="font-mono text-muted-foreground">+{change.addedLines ?? 0} -{change.removedLines ?? 0}</span>
             {change.agentOwned && onRevert ? <Button size="sm" variant="ghost" className="h-5 px-1.5" onClick={() => onRevert(change.path)}>Revert</Button> : null}
           </li>
         ))}
