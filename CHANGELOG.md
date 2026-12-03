@@ -17,7 +17,8 @@
 - **Settings → Execution** shows sandbox backend/mode/network/workspace/warnings. Execution details remain only in Settings; main screen unchanged. `SandboxView` added to `PublicState`.
 - Tests: sandbox manager auto/required/off/fallback/fail-closed, output cap, timeout, cancellation, env scrubbing, cancellation-before-start; opt-in real Windows AppContainer integration (`ORBIT_SANDBOX_INTEGRATION=1`). No claim of interactive VS Code E2E, Docker/WSL isolation, or macOS/Linux backend verification.
 - VSIX excludes `*.log`, `builds/**`, `*.vsix`, and logs; `*.vsix` output not re-added to the bundle. Build regenerates `dist/` and the sandbox helper.
-- `npm run check`: typecheck + **51 test files passed + 1 skipped; 295 tests passed + 6 skipped** + build + bundle verification. `npm run secretlint`. `npm run package`.
+- **Provider schema compatibility:** `convertSchema` no longer forwards invalid `minLength`, `maxLength`, `minItems`, or `maxItems`. Non-numeric/`NaN`/infinite values are dropped; numeric strings/values are emitted as non-negative integers; `minLength`/`minItems` round up, `maxLength`/`maxItems` round down; values are capped at `2147483647`. Fixes `Failed to compile structural_tag grammar ... minLength must be an integer not exceeding 2147483647`.
+- `npm run check`: typecheck + **52 test files passed + 1 skipped; 298 tests passed + 6 skipped** + build + bundle verification. `npm run secretlint`. `npm run package`.
 - New docs: `docs/SANDBOX.md`.
 
 ## 0.1.28

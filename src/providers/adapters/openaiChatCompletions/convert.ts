@@ -223,10 +223,14 @@ export function convertSchema(schema: Schema | undefined): Record<string, unknow
   if (schema.pattern) output.pattern = schema.pattern;
   if (schema.minimum !== undefined) output.minimum = schema.minimum;
   if (schema.maximum !== undefined) output.maximum = schema.maximum;
-  if (schema.minItems !== undefined) output.minItems = schema.minItems;
-  if (schema.maxItems !== undefined) output.maxItems = schema.maxItems;
-  if (schema.minLength !== undefined) output.minLength = schema.minLength;
-  if (schema.maxLength !== undefined) output.maxLength = schema.maxLength;
+  const minItems = normalizeSchemaInteger(schema.minItems, 0, MAX_SCHEMA_INTEGER, 'ceil');
+  if (minItems !== undefined) output.minItems = minItems;
+  const maxItems = normalizeSchemaInteger(schema.maxItems, 0, MAX_SCHEMA_INTEGER, 'floor');
+  if (maxItems !== undefined) output.maxItems = maxItems;
+  const minLength = normalizeSchemaInteger(schema.minLength, 0, MAX_SCHEMA_INTEGER, 'ceil');
+  if (minLength !== undefined) output.minLength = minLength;
+  const maxLength = normalizeSchemaInteger(schema.maxLength, 0, MAX_SCHEMA_INTEGER, 'floor');
+  if (maxLength !== undefined) output.maxLength = maxLength;
   if (schema.default !== undefined) output.default = schema.default;
   if (schema.example !== undefined) output.example = schema.example;
   if (schema.required) output.required = schema.required;
@@ -256,6 +260,23 @@ export function convertSchema(schema: Schema | undefined): Record<string, unknow
     output.properties = output.properties ?? {};
   }
   return output;
+}
+
+const MAX_SCHEMA_INTEGER = 2_147_483_647;
+
+/** JSON Schema string/array limits are non-negative integers; providers cap at int32 max. */
+function normalizeSchemaInteger(
+  value: unknown,
+  min: number,
+  max: number,
+  rounding: 'ceil' | 'floor',
+): number | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+  if (typeof value === 'string' && value.trim() === '') return undefined;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return undefined;
+  const integer = rounding === 'ceil' ? Math.ceil(parsed) : Math.floor(parsed);
+  return Math.max(min, Math.min(max, integer));
 }
 
 function normalizeType(type: Schema['type'] | undefined): string | undefined {
