@@ -1,4 +1,4 @@
-import { InMemorySessionService } from '@google/adk';
+import { InMemorySessionService, ToolCallIntegrityPlugin } from '@google/adk';
 import type {
   AppendEventRequest,
   CreateSessionRequest,
@@ -12,7 +12,9 @@ import type {
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-const DURABLE_SESSION_SCHEMA_VERSION = 1;
+// v2 marks pre-fix events as restored history. Earlier builds stamped tool
+// calls with a random per-run key, so those stamps can never be verified again.
+const DURABLE_SESSION_SCHEMA_VERSION = 2;
 const MAX_EVENTS_PER_SESSION = 2_000;
 
 interface PersistedSession {
@@ -109,7 +111,9 @@ export class DurableSessionService extends InMemorySessionService {
     try { raw = fs.readFileSync(this.snapshotFile, 'utf8'); } catch { return; }
     let parsed: { version?: number; sessions?: PersistedSession[] };
     try { parsed = JSON.parse(raw) as { version?: number; sessions?: PersistedSession[] }; } catch { return; }
-    if (!parsed || parsed.version !== DURABLE_SESSION_SCHEMA_VERSION || !Array.isArray(parsed.sessions)) return;
+    if (!parsed || !Array.isArray(parsed.sessions)) return;
+    const legacy = parsed.version === 1;
+    if (parsed.version !== 1 && parsed.version !== DURABLE_SESSION_SCHEMA_VERSION) return;
     for (const session of parsed.sessions) {
       try {
         const restored = await super.createSession({
@@ -119,10 +123,15 @@ export class DurableSessionService extends InMemorySessionService {
           state: session.state ?? {},
         });
         const ordered = [...(session.events ?? [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-        for (const event of ordered) await super.appendEvent({ session: restored, event });
+        for (const event of ordered) {
+          // Stamps from v1 were signed with a key that no longer exists. Keep
+          // the history but never re-verify or execute those calls.
+          await super.appendEvent({ session: restored, event: legacy ? ToolCallIntegrityPlugin.prepareRestoredEvent(event) : event });
+        }
         this.keys.add(keyOf(session.appName, session.userId, session.sessionId));
       } catch { /* skip corrupt session, keep others */ }
     }
+    if (legacy) await this.persist();
   }
 }
 

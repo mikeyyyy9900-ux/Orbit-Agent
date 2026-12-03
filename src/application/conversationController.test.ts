@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { InMemorySessionService } from '@google/adk';
 import { DEFAULT_CAPABILITIES, emptyConfig, type HostEvent, type ModelDefinition, type ProviderProfile } from '../shared/protocol';
 import { ConfigStore } from '../storage/configStore';
 import { ConversationStore } from '../storage/conversationStore';
@@ -30,7 +31,7 @@ function secrets(initial: Record<string, string> = {}) {
   };
 }
 
-function fixture() {
+function fixture(runtime = new OrbitAgentRuntime()) {
   const provider: ProviderProfile = {
     id: 'provider-1',
     displayName: 'Mock Provider',
@@ -77,7 +78,7 @@ function fixture() {
     configService,
     conversationStore,
     bridge,
-    new OrbitAgentRuntime(),
+    runtime,
     new MemoryStore(state as never),
   );
   return { controller, events, model };
@@ -334,6 +335,43 @@ describe('ConversationController request lifecycle', () => {
     const runEnd = events.find((event) => event.type === 'runEnd');
     const finalText = runEnd && runEnd.type === 'runEnd' ? runEnd.conversation.messages.at(-1)?.text : '';
     expect(finalText).toContain('Task complete.');
+  }, 30_000);
+
+  it('accepts stored tool calls on later turns of a durable session', async () => {
+    const vscode = await import('vscode');
+    const previous = vscode.workspace.workspaceFolders;
+    (vscode.workspace as { workspaceFolders: unknown }).workspaceFolders = [
+      { uri: { fsPath: process.cwd() }, name: 'test', index: 0 },
+    ];
+
+    let call = 0;
+    const fetchMock = vi.fn(async () => {
+      call += 1;
+      return call === 1 ? toolCallSse() : sseResponse(['Turn complete.']);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { controller, events, model } = fixture(
+      new OrbitAgentRuntime(undefined, {
+        sessionService: new InMemorySessionService(),
+        durableSessions: true,
+      }),
+    );
+    model.capabilities.toolCalling = 'supported';
+    model.capabilities.streaming = 'supported';
+
+    try {
+      await controller.submit({ text: 'List the files', mode: 'agent', modelId: model.id, attachments: [] });
+      await controller.submit({ text: 'Answer now', mode: 'agent', modelId: model.id, attachments: [] });
+    } finally {
+      vi.unstubAllGlobals();
+      (vscode.workspace as { workspaceFolders: unknown }).workspaceFolders = previous;
+    }
+
+    expect(events.filter((event) => event.type === 'error')).toEqual([]);
+    const runEnds = events.filter((event) => event.type === 'runEnd');
+    expect(runEnds).toHaveLength(2);
+    const final = runEnds.at(-1);
+    expect(final && final.type === 'runEnd' ? final.conversation.messages.at(-1)?.text : '').toContain('Turn complete.');
   }, 30_000);
 
   it('runs update_todos in agent mode and exposes the task list to the conversation', async () => {

@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",

@@ -13,6 +13,7 @@ import { ConfigStore } from './storage/configStore';
 import { ConversationStore } from './storage/conversationStore';
 import { MemoryStore } from './storage/memoryStore';
 import { SecretService } from './security/secretService';
+import { ToolCallIntegrityKeyStore } from './security/toolCallIntegrityKey';
 import { registerCommands } from './commands';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -30,7 +31,15 @@ export function activate(context: vscode.ExtensionContext): void {
   } catch {
     sessionService = new DurableSessionService(path.join(sessionStorageRoot, 'adk-sessions.json'));
   }
-  const runtime = new OrbitAgentRuntime(undefined, { sessionService, durableSessions: true });
+  // ADK verifies historical tool calls on every run. The HMAC key must survive
+  // extension-host restarts, so it lives in SecretStorage, not in the session
+  // database it protects.
+  const integrityKeys = new ToolCallIntegrityKeyStore(context.secrets);
+  const runtime = new OrbitAgentRuntime(undefined, {
+    sessionService,
+    durableSessions: true,
+    integrityKey: () => integrityKeys.get(),
+  });
   const memoryStore = new MemoryStore(context.globalState, path.join(context.globalStorageUri.fsPath, 'memory'));
   const controller = new ConversationController(
     context,

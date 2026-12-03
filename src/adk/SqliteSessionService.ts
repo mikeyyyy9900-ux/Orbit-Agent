@@ -1,4 +1,4 @@
-import { InMemorySessionService } from '@google/adk';
+import { InMemorySessionService, ToolCallIntegrityPlugin } from '@google/adk';
 import type {
   AppendEventRequest,
   CreateSessionRequest,
@@ -13,7 +13,9 @@ import { createRequire } from 'node:module';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-const SQLITE_SESSION_SCHEMA_VERSION = 1;
+// v2 marks pre-fix events as restored history. Earlier builds stamped tool
+// calls with a random per-run key, so those stamps can never be verified again.
+const SQLITE_SESSION_SCHEMA_VERSION = 2;
 const MAX_EVENTS_PER_SESSION = 2_000;
 
 interface DatabaseSyncLike {
@@ -82,10 +84,9 @@ export class SqliteSessionService extends InMemorySessionService {
     const row = this.db.prepare("SELECT v FROM orbit_session_meta WHERE k='schema_version'").get() as { v?: string } | undefined;
     const stored = row?.v ? Number(row.v) : 0;
     if (stored > SQLITE_SESSION_SCHEMA_VERSION) { this.db.close(); throw new Error('SQLITE_UNAVAILABLE: newer session schema'); }
-    if (stored < SQLITE_SESSION_SCHEMA_VERSION) {
-      this.db.prepare("INSERT INTO orbit_session_meta(k,v) VALUES('schema_version',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(String(SQLITE_SESSION_SCHEMA_VERSION));
-    }
-    this.ready = this.restore();
+    // The version is written only after a migration has been persisted, so a
+    // failed write cannot leave unreadable v1 stamps marked as current.
+    this.ready = this.restore(stored === 1, stored < SQLITE_SESSION_SCHEMA_VERSION);
   }
 
   async createSession(request: CreateSessionRequest): Promise<Session> {
@@ -127,7 +128,7 @@ export class SqliteSessionService extends InMemorySessionService {
 
   private track(session: Session): void { this.keys.add(keyOf(session.appName, session.userId, session.id)); }
 
-  private async persist(): Promise<void> {
+  private async persist(schemaVersion?: number): Promise<void> {
     if (!this.db) return;
     const sessions: PersistedSession[] = [];
     for (const key of this.keys) {
@@ -149,13 +150,16 @@ export class SqliteSessionService extends InMemorySessionService {
       this.db.prepare('DELETE FROM orbit_sessions').run();
       const insert = this.db.prepare('INSERT INTO orbit_sessions(key,app_name,user_id,session_id,payload,updated_at) VALUES(?,?,?,?,?,?)');
       for (const session of sessions) insert.run(session.key, session.appName, session.userId, session.sessionId, JSON.stringify(session), session.lastUpdateTime);
+      if (schemaVersion !== undefined) {
+        this.db.prepare("INSERT INTO orbit_session_meta(k,v) VALUES('schema_version',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(String(schemaVersion));
+      }
       this.db.exec('COMMIT');
     } catch {
       try { this.db.exec('ROLLBACK'); } catch { /* ignore */ }
     }
   }
 
-  private async restore(): Promise<void> {
+  private async restore(migrateIntegrity: boolean, writeSchema: boolean): Promise<void> {
     if (!this.db) return;
     let rows: Array<{ payload: string }>;
     try { rows = this.db.prepare('SELECT payload FROM orbit_sessions ORDER BY updated_at ASC').all() as Array<{ payload: string }>; } catch { return; }
@@ -164,9 +168,14 @@ export class SqliteSessionService extends InMemorySessionService {
         const session = JSON.parse(row.payload) as PersistedSession;
         const restored = await super.createSession({ appName: session.appName, userId: session.userId, sessionId: session.sessionId, state: session.state ?? {} });
         const ordered = [...(session.events ?? [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-        for (const event of ordered) await super.appendEvent({ session: restored, event });
+        for (const event of ordered) {
+          // Stamps from v1 were signed with a key that no longer exists. Keep
+          // the history but never re-verify or execute those calls.
+          await super.appendEvent({ session: restored, event: migrateIntegrity ? ToolCallIntegrityPlugin.prepareRestoredEvent(event) : event });
+        }
         this.keys.add(keyOf(session.appName, session.userId, session.sessionId));
       } catch { /* skip corrupt session */ }
     }
+    if (writeSchema) await this.persist(SQLITE_SESSION_SCHEMA_VERSION);
   }
 }

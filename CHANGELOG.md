@@ -1,5 +1,16 @@
 # Change Log
 
+## 0.1.28
+
+**Fix durable sessions failing on the second turn with `ToolCallIntegrityError`.**
+
+- Root cause: `OrbitAgentRuntime.run()` created a new `ToolCallIntegrityPlugin` with a fresh random HMAC key every run, while durable ADK sessions persist stamped tool calls. The next run could not verify the previous run's stamps, so every later turn that contained a tool call failed with `... does not match its integrity stamp`.
+- The integrity key is now resolved once per runtime. The extension stores a 32-byte key in VS Code SecretStorage (`orbit.toolCallIntegrityKey.v1`) and reuses it across runs and extension-host restarts. The key is stored outside the session database, so editing session files is not enough to forge a stamp.
+- Durable JSON and SQLite session stores move to schema v2. v1 events are migrated by stripping unverifiable stamps and marking history as restored; restored calls are never re-executed.
+- Non-durable runtimes without a key source fall back to one process-local key per runtime so sequential turns remain consistent.
+- Added regression tests for the exact later-turn failure, key persistence across restarts, and JSON/SQLite v1 migration.
+- `npm run check`: **49 test files / 285 tests passed**, typecheck, build, and bundle verification.
+
 ## 0.1.27
 
 **Fix the extension-host activation failure that left the Orbit webview blank.**

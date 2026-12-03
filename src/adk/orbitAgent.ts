@@ -119,14 +119,38 @@ export interface AgentRunResult {
   truncatedHistory: boolean;
 }
 
+/**
+ * Source of the HMAC key that authenticates tool calls stored in the ADK
+ * session. A callback is resolved once per runtime. Durable sessions require
+ * a key that survives extension-host restarts; the extension backs it with
+ * VS Code SecretStorage. A process-local key is only safe for non-durable
+ * sessions and tests.
+ */
+export type ToolCallIntegrityKeySource = Uint8Array | (() => Promise<Uint8Array> | Uint8Array);
+
+export interface OrbitAgentRuntimeOptions {
+  sessionStorageFile?: string;
+  sessionService?: InMemorySessionService;
+  durableSessions?: boolean;
+  /**
+   * Stable HMAC key for `ToolCallIntegrityPlugin`. Without one, a per-runtime
+   * key is generated; that keeps sequential turns working but cannot verify
+   * events restored from a previous process.
+   */
+  integrityKey?: ToolCallIntegrityKeySource;
+}
+
 export class OrbitAgentRuntime {
   private readonly sessionService: InMemorySessionService;
   private readonly executionEngine: ExecutionEngine;
   /** When set, durable sessions are keyed by conversation and not deleted per run. */
   private readonly durableSessions: boolean;
+  private readonly integrityKeySource?: ToolCallIntegrityKeySource;
+  private integrityKey?: Promise<Uint8Array>;
 
-  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine(), options?: { sessionStorageFile?: string; sessionService?: InMemorySessionService; durableSessions?: boolean }) {
+  constructor(executionEngine: ExecutionEngine = new LocalExecutionEngine(), options?: OrbitAgentRuntimeOptions) {
     this.executionEngine = executionEngine;
+    this.integrityKeySource = options?.integrityKey;
     if (options?.sessionService) {
       this.sessionService = options.sessionService;
       this.durableSessions = options.durableSessions ?? true;
@@ -137,6 +161,26 @@ export class OrbitAgentRuntime {
       this.sessionService = new InMemorySessionService();
       this.durableSessions = false;
     }
+  }
+
+  /**
+   * Resolves the integrity key once so every run of this runtime uses the same
+   * key. Reusing the plugin with a fresh random key per run invalidates the
+   * stamps on every event already stored in a durable session.
+   */
+  private resolveIntegrityKey(): Promise<Uint8Array> {
+    if (!this.integrityKey) {
+      this.integrityKey = (async () => {
+        const source = this.integrityKeySource;
+        if (!source) return new Uint8Array(crypto.randomBytes(32));
+        const key = typeof source === 'function' ? await source() : source;
+        if (!(key instanceof Uint8Array) || key.length === 0) {
+          throw new OrbitError('invalid-integrity-key', 'The tool-call integrity key source returned no key material.');
+        }
+        return new Uint8Array(key);
+      })();
+    }
+    return this.integrityKey;
   }
 
   async run(params: AgentRunParams): Promise<AgentRunResult> {
@@ -369,13 +413,15 @@ export class OrbitAgentRuntime {
         },
       });
 
+      const integrityKey = await this.resolveIntegrityKey();
       const runner = new Runner({
         appName: APP_NAME,
         agent,
         sessionService: this.sessionService,
         // Cryptographic tool-call integrity on the shared session; host gateway
-        // remains the authority for permission/budget/approval.
-        plugins: [new ToolCallIntegrityPlugin({ secretKey: crypto.randomBytes(32) })],
+        // remains the authority for permission/budget/approval. The key must be
+        // stable for every run that shares persisted session events.
+        plugins: [new ToolCallIntegrityPlugin({ secretKey: integrityKey })],
       });
 
       const userContent = buildUserContent(currentText, params.attachments, params.model, params.onWarnings);
