@@ -47,6 +47,21 @@ describe('cancellation and timeout are real', () => {
     await expect(pending).rejects.toBeInstanceOf(ProviderError);
   });
 
+  it('modelTimeoutMs=0 disables only the per-request timeout, not cancellation', async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      setTimeout(() => resolve(new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      })), 10);
+    }));
+    const llm = new OpenAiChatCompletionsLlm({ provider, model, apiKey: 'k', fetchImpl: fetchImpl as never, modelTimeoutMs: 0 });
+    await expect(first(llm.generateContentAsync(request(), false))).resolves.toBeTruthy();
+    const pending = first(llm.generateContentAsync(request(), false, controller.signal));
+    controller.abort();
+    await expect(pending).rejects.toBeInstanceOf(ProviderError);
+  });
+
   it('times out a hung provider request instead of waiting forever', async () => {
     const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));

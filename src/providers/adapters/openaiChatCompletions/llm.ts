@@ -66,7 +66,11 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     this.cacheCapability = options.cacheCapability;
     this.promptCacheKey = options.promptCacheKey;
     this.canStartRequest = options.canStartRequest;
-    this.modelTimeoutMs = Number.isFinite(options.modelTimeoutMs) ? Math.max(1, options.modelTimeoutMs!) : 180_000;
+    // `0` disables the per-request timeout; the host still enforces the
+    // independent run-wide execution deadline.
+    this.modelTimeoutMs = options.modelTimeoutMs === 0
+      ? 0
+      : Number.isFinite(options.modelTimeoutMs) ? Math.max(1, options.modelTimeoutMs!) : 180_000;
     this.maxRetries = Number.isFinite(options.maxRetries) ? Math.max(0, Math.min(10, Math.floor(options.maxRetries!))) : 2;
     this.onRetry = options.onRetry;
   }
@@ -310,8 +314,8 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
     }
 
     const headers = buildHeaders(this.provider, this.apiKey, this.extraHeaders);
-    const timeout = AbortSignal.timeout(this.modelTimeoutMs);
-    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const timeout = this.modelTimeoutMs > 0 ? AbortSignal.timeout(this.modelTimeoutMs) : undefined;
+    const combined = timeout ? (signal ? AbortSignal.any([signal, timeout]) : timeout) : signal;
 
     let response: Response;
     try {
@@ -319,11 +323,11 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
-        signal: combined,
+        signal: combined ?? null,
       });
     } catch (error) {
       if (signal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
-      if (timeout.aborted) throw new ProviderError('timeout', `The provider request timed out after ${this.modelTimeoutMs}ms.`);
+      if (timeout?.aborted) throw new ProviderError('timeout', `The provider request timed out after ${this.modelTimeoutMs}ms.`);
       throw normalizeProviderError(error, { providerName: this.provider.displayName });
     }
 
