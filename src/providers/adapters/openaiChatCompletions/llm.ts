@@ -103,7 +103,7 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         normalized.category === 'invalid-request' ||
         (normalized.status === 400 && /stream/i.test(normalized.message))
       ) {
-        const fallback = { ...body, stream: false, stream_options: undefined };
+        const fallback = { ...body, stream: false, stream_options: undefined, prompt_cache_key: undefined };
         yield await this.generateOnce(fallback, abortSignal, newRequestId());
         return;
       }
@@ -151,7 +151,13 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
           typeof chunk.error === 'string'
             ? chunk.error
             : ((chunk.error as Record<string, unknown>).message as string | undefined) ?? 'Provider stream error.';
-        throw new ProviderError('unknown', message);
+        throw normalizeProviderError(new Error(message), {
+          body: typeof chunk.error === 'string' ? chunk.error : JSON.stringify(chunk.error),
+          providerName: this.provider.displayName,
+          status: typeof chunk.error === 'object' && typeof (chunk.error as Record<string, unknown>).code === 'number'
+            ? (chunk.error as Record<string, unknown>).code as number
+            : undefined,
+        });
       }
 
       const delta = extractDelta(chunk);
@@ -228,7 +234,13 @@ export class OpenAiChatCompletionsLlm extends BaseLlm {
         typeof parsed.error === 'string'
           ? parsed.error
           : ((parsed.error as Record<string, unknown>).message as string | undefined) ?? 'Provider error.';
-      throw new ProviderError('unknown', message);
+      throw normalizeProviderError(new Error(message), {
+        body: typeof parsed.error === 'string' ? parsed.error : JSON.stringify(parsed.error),
+        providerName: this.provider.displayName,
+        status: typeof parsed.error === 'object' && typeof (parsed.error as Record<string, unknown>).code === 'number'
+          ? (parsed.error as Record<string, unknown>).code as number
+          : undefined,
+      });
     }
 
     const choices = parsed.choices as Array<Record<string, unknown>> | undefined;

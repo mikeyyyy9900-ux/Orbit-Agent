@@ -78,6 +78,7 @@ export class OrbitError extends Error {
 }
 
 export function categoryForStatus(status: number): ErrorCategory {
+  if (status === 400) return 'invalid-request';
   if (status === 401) return 'authentication';
   if (status === 403) return 'permission';
   if (status === 404) return 'invalid-model';
@@ -123,6 +124,8 @@ export function normalizeProviderError(
     category = 'timeout';
   } else if (/enotfound|econnrefused|econnreset|network|fetch failed|certificate|tls|dns/.test(lower)) {
     category = 'network';
+  } else if (/invalid request|invalid_request|invalid-request/.test(lower)) {
+    category = 'invalid-request';
   } else if (/not support|unsupported|does not support/.test(lower)) {
     category = 'unsupported-feature';
   }
@@ -138,6 +141,7 @@ export function normalizeProviderError(
 function extractProviderMessage(body: string): string {
   try {
     const parsed = JSON.parse(body) as Record<string, unknown>;
+    if (typeof parsed === 'string') return parsed;
     const nested = parsed.error as Record<string, unknown> | string | undefined;
     if (typeof nested === 'string') return nested;
     if (nested && typeof nested === 'object') {

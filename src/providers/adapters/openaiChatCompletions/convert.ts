@@ -160,15 +160,15 @@ export function buildChatBody(
 ): { body: ChatCompletionBody; warnings: string[] } {
   const { messages, tools, warnings } = convertLlmRequest(request, model);
   const config = request.config;
-  const maxTokens = Math.max(
-    16,
-    Math.min(
-      model.maxOutputTokens,
-      typeof config?.maxOutputTokens === 'number' && config.maxOutputTokens > 0
-        ? config.maxOutputTokens
-        : model.maxOutputTokens,
-    ),
-  );
+  // Providers reject non-finite/non-integer `max_tokens`, values below 1, or
+  // values above the model's advertised output cap. Some models advertise a
+  // smaller limit than the old hard floor of 16; never exceed model max.
+  const outputCapability = finitePositiveInteger(model.maxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS, MAX_SCHEMA_INTEGER);
+  const requestedOutput =
+    typeof config?.maxOutputTokens === 'number' && Number.isFinite(config.maxOutputTokens) && config.maxOutputTokens > 0
+      ? config.maxOutputTokens
+      : outputCapability;
+  const maxTokens = Math.max(1, Math.min(outputCapability, Math.floor(requestedOutput)));
 
   const body: ChatCompletionBody = {
     model: model.remoteModelId,
@@ -221,8 +221,8 @@ export function convertSchema(schema: Schema | undefined): Record<string, unknow
   if (schema.nullable !== undefined) output.nullable = schema.nullable;
   if (schema.enum) output.enum = schema.enum;
   if (schema.pattern) output.pattern = schema.pattern;
-  if (schema.minimum !== undefined) output.minimum = schema.minimum;
-  if (schema.maximum !== undefined) output.maximum = schema.maximum;
+  if (isFiniteNumber(schema.minimum)) output.minimum = schema.minimum;
+  if (isFiniteNumber(schema.maximum)) output.maximum = schema.maximum;
   const minItems = normalizeSchemaInteger(schema.minItems, 0, MAX_SCHEMA_INTEGER, 'ceil');
   if (minItems !== undefined) output.minItems = minItems;
   const maxItems = normalizeSchemaInteger(schema.maxItems, 0, MAX_SCHEMA_INTEGER, 'floor');
@@ -263,6 +263,7 @@ export function convertSchema(schema: Schema | undefined): Record<string, unknow
 }
 
 const MAX_SCHEMA_INTEGER = 2_147_483_647;
+const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
 
 /** JSON Schema string/array limits are non-negative integers; providers cap at int32 max. */
 function normalizeSchemaInteger(
@@ -277,6 +278,15 @@ function normalizeSchemaInteger(
   if (!Number.isFinite(parsed)) return undefined;
   const integer = rounding === 'ceil' ? Math.ceil(parsed) : Math.floor(parsed);
   return Math.max(min, Math.min(max, integer));
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function finitePositiveInteger(value: unknown, fallback: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback;
+  return Math.max(1, Math.min(max, Math.floor(value)));
 }
 
 function normalizeType(type: Schema['type'] | undefined): string | undefined {

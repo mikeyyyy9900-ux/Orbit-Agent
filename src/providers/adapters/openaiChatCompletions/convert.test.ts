@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Type, type Schema } from '@google/genai';
-import { convertSchema } from './convert';
+import type { LlmRequest } from '@google/adk';
+import { DEFAULT_CAPABILITIES, type ModelDefinition } from '../../../shared/protocol';
+import { buildChatBody, convertSchema } from './convert';
 
 describe('convertSchema JSON Schema sanitization', () => {
   it('emits minLength as a non-negative integer not exceeding int32 max', () => {
@@ -37,4 +39,31 @@ describe('convertSchema JSON Schema sanitization', () => {
   });
 });
 
+describe('buildChatBody max_tokens sanitization', () => {
+  const baseModel = {
+    id: 'm', providerId: 'p', displayName: 'm', remoteModelId: 'x',
+    contextWindowTokens: 8000, maxOutputTokens: 1000, capabilities: { ...DEFAULT_CAPABILITIES },
+    enabled: true, favourite: false, metadataSource: 'manual', createdAt: 1, updatedAt: 1,
+  } as ModelDefinition;
+
+  function maxTokens(maxOutputTokens: unknown, config: Record<string, unknown> = {}): number {
+    const model = { ...baseModel, maxOutputTokens: maxOutputTokens as number };
+    return buildChatBody({ contents: [], config } as unknown as LlmRequest, model, false).body.max_tokens!;
+  }
+
+  it('emits a finite integer within model output limits', () => {
+    expect(maxTokens(1000)).toBe(1000);
+    expect(maxTokens(1)).toBe(1);
+    expect(maxTokens(8)).toBe(8);
+    expect(maxTokens(1.5)).toBe(1);
+    expect(maxTokens(NaN)).toBe(8192);
+    expect(maxTokens(Number.POSITIVE_INFINITY)).toBe(8192);
+    expect(maxTokens(0)).toBe(8192);
+    expect(maxTokens(-1)).toBe(8192);
+    expect(maxTokens(undefined)).toBe(8192);
+    expect(maxTokens(1000, { maxOutputTokens: 1.5 })).toBe(1);
+    expect(maxTokens(1000, { maxOutputTokens: 1e100 })).toBe(1000);
+    expect(maxTokens(1000, { maxOutputTokens: Number.POSITIVE_INFINITY })).toBe(1000);
+  });
+});
 
