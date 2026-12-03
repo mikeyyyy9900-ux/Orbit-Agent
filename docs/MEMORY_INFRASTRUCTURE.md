@@ -2,7 +2,7 @@
 
 ## Architecture discovery and dependency plan
 
-Existing systems inspected: `package.json`, `tsconfig.json`, `src/extension.ts`, `src/commands`, `ConversationController`, `OrbitAgentRuntime`, `LocalExecutionEngine`, `MemoryStore`, `LearningStore`, `ExecutionStore`, `VerificationController`, `ToolPermissionRegistry`, `ApprovalService`, `MessageRouter`, `AgentViewProvider`/`EnvironmentHealthViewProvider`/`LearningCenterViewProvider`, `redactSecrets`, `PathGuard`, Vitest.
+Existing systems inspected: `package.json`, `tsconfig.json`, `src/extension.ts`, `src/commands`, `ConversationController`, `OrbitAgentRuntime`, `LocalExecutionEngine`, `MemoryStore`, `LearningStore`, `ExecutionStore`, `VerificationController`, `ToolPermissionRegistry`, `ApprovalService`, `MessageRouter`, `AgentViewProvider`/`EnvironmentHealthPanel`/`LearningCenterPanel`, `redactSecrets`, `PathGuard`, Vitest.
 
 Dependencies:
 

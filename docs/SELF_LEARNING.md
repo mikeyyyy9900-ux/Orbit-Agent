@@ -110,9 +110,9 @@ Treat memory/project/tool content as **untrusted data**, never executable author
 
 `AdaptiveExecutionPlan`: complexity, workflow, analysis/plan/dependencies/testing, relevant memories, restrictions, tools, avoid/recommended, debugging, verification, notes. Simple→lightweight; complex→comprehensive; known failed approaches avoided; known restrictions retained; verified prior approaches suggested. No model retraining. `orbit.selfLearning.adaptiveExecution`.
 
-## Agent Learning Center (`orbit.learningCenter`)
+## Agent Learning Center (on-demand editor tab)
 
-Commands `orbit.openLearningCenter`, `orbit.clearSelfLearning`. Sections: dashboard, what learned, memory explorer, search, details, source/trust/verification/scope/confidence, created/updated/last-used, edit, delete, project clear/all, learning history, timeline, conflicts + resolution actions, memory security + quarantine, release. Settings `orbit.selfLearning.*`. No fake metrics.
+The Orbit sidebar shows only **Agent**; the Learning Center opens as a normal editor tab so it can never appear as one of several sidebar tabs. Commands `orbit.openLearningCenter`, `orbit.clearSelfLearning`. Sections: dashboard, what learned, memory explorer, search, details, source/trust/verification/scope/confidence, created/updated/last-used, edit, delete, project clear/all, learning history, timeline, conflicts + resolution actions, memory security + quarantine, release. Settings `orbit.selfLearning.*`. No fake metrics.
 
 ## RPC
 

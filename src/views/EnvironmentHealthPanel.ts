@@ -1,21 +1,16 @@
 import * as crypto from 'node:crypto';
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 import type { MessageRouter } from './webviewMessageRouter';
+import { showAuxiliaryPanel } from './auxiliaryPanel';
 
-export class EnvironmentHealthViewProvider implements vscode.WebviewViewProvider {
-  public static readonly viewType = 'orbit.environmentHealth';
-  private view?: vscode.WebviewView;
-
-  constructor(private readonly router: MessageRouter) {}
-
-  async resolveWebviewView(webviewView: vscode.WebviewView): Promise<void> {
-    this.view = webviewView;
-    webviewView.webview.options = { enableScripts: true };
-    webviewView.webview.html = environmentHealthHtml();
-    const sink = { postMessage: (message: unknown) => webviewView.webview.postMessage(message) };
-    const disposable = webviewView.webview.onDidReceiveMessage((message) => { void this.router.handle(message, sink); });
-    webviewView.onDidDispose(() => { disposable.dispose(); this.view = undefined; });
-  }
+export function openEnvironmentHealthPanel(extensionUri: vscode.Uri, router: MessageRouter): void {
+  showAuxiliaryPanel({
+    viewType: 'orbit.environmentHealth.panel',
+    title: 'Environment Health',
+    extensionUri,
+    router,
+    html: environmentHealthHtml(),
+  });
 }
 
 export function environmentHealthHtml(): string {

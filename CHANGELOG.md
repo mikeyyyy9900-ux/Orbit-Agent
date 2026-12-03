@@ -1,5 +1,15 @@
 # Change Log
 
+## 0.1.26
+
+**Single Agent sidebar view, on-demand auxiliary tools, and LLM retry hardening.**
+
+- The Orbit activity container now contributes only the **Agent** view. `Environment Health` and `Agent Learning Center` are no longer sidebar views, so an old saved VS Code layout can no longer show three tabs in the Orbit container.
+- `Orbit Agent: Open Environment Health` and `Orbit Agent: Open Agent Learning Center` now open those tools as normal editor tabs on demand; they reuse the same RPC router, approvals, and local data.
+- Environment details remain in **Settings → Execution**; the main agent screen keeps only changes and the collapsible plan/task panel.
+- Transient LLM calls retry with bounded exponential backoff and jitter. Cancellations, permission denials, budget denials, and non-retryable 4xx responses never retry.
+- `npm run check`: typecheck + tests + build. New tests cover the sidebar manifest, collapsible tasks, and retry behavior.
+
 ## 0.1.25
 
 **SQLite-backed self-learning infrastructure, Zod validation, memory integrity, and automated security/reliability testing.**

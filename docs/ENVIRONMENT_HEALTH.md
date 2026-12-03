@@ -34,7 +34,7 @@ Diagnostic modules: `TerminalDoctor`, `PathDoctor`, `RuntimeDoctor`, `PackageDoc
 - `runProcess` from `terminalTool` reused; no shell.
 - `PathGuard`, workspace trust, cancellation remain enforced.
 - `redactSecrets`.
-- `PublicState`/RPC `MessageRouter`, `UiBridge`, `AgentViewProvider`; `EnvironmentHealthViewProvider`.
+- `PublicState`/RPC `MessageRouter`, `UiBridge`, `AgentViewProvider`; `EnvironmentHealthPanel`.
 - `DiagnosticHistoryStore` persists in VS Code global storage, no extra service.
 - `orbit.selfHealing.*` VS Code configuration.
 
@@ -71,7 +71,7 @@ Not implemented (manual/recommend only): install/upgrade runtimes, install depen
 
 ## UI
 
-`Environment Health` view under Orbit activity container. Commands:
+`Environment Health` opens on demand as a normal editor tab. The Orbit activity container shows only the **Agent** view; auxiliary tools never add sidebar tabs. Commands:
 
 - `Orbit Agent: Open Environment Health`
 - `Orbit Agent: Scan Environment Health`

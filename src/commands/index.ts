@@ -5,6 +5,8 @@ import type { UiBridge } from '../application/uiBridge';
 import type { AgentViewProvider } from '../views/agentViewProvider';
 import type { MessageRouter } from '../views/webviewMessageRouter';
 import { OrbitEditorPanel } from '../views/editorPanel';
+import { openEnvironmentHealthPanel } from '../views/EnvironmentHealthPanel';
+import { openLearningCenterPanel } from '../views/LearningCenterPanel';
 
 export interface CommandDependencies {
   provider: AgentViewProvider;
@@ -56,8 +58,8 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     controller.stop();
   });
 
-  register('orbit.environmentHealth', async () => {
-    await vscode.commands.executeCommand('orbit.environmentHealth.focus');
+  register('orbit.environmentHealth', () => {
+    openEnvironmentHealthPanel(context.extensionUri, router);
   });
 
   register('orbit.scanEnvironment', async () => {
@@ -69,8 +71,8 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     await controller.clearEnvironmentHealth();
   });
 
-  register('orbit.openLearningCenter', async () => {
-    await vscode.commands.executeCommand('orbit.learningCenter.focus');
+  register('orbit.openLearningCenter', () => {
+    openLearningCenterPanel(context.extensionUri, router);
   });
 
   register('orbit.clearSelfLearning', async () => {

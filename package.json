@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -37,11 +37,9 @@
     "onCommand:orbit.clearConversation",
     "onCommand:orbit.importConfig",
     "onCommand:orbit.exportConfig",
-    "onView:orbit.environmentHealth",
     "onCommand:orbit.environmentHealth",
     "onCommand:orbit.scanEnvironment",
     "onCommand:orbit.clearEnvironmentHealth",
-    "onView:orbit.learningCenter",
     "onCommand:orbit.openLearningCenter",
     "onCommand:orbit.clearSelfLearning"
   ],
@@ -63,22 +61,6 @@
           "type": "webview",
           "icon": "media/orbit-activity.svg",
           "contextualTitle": "Orbit Agent"
-        },
-        {
-          "id": "orbit.environmentHealth",
-          "name": "Environment Health",
-          "type": "webview",
-          "icon": "media/orbit-activity.svg",
-          "contextualTitle": "Environment Health",
-          "visibility": "hidden"
-        },
-        {
-          "id": "orbit.learningCenter",
-          "name": "Agent Learning Center",
-          "type": "webview",
-          "icon": "media/orbit-activity.svg",
-          "contextualTitle": "Agent Learning Center",
-          "visibility": "hidden"
         }
       ]
     },

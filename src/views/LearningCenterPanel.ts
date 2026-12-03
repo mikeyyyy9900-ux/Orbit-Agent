@@ -1,19 +1,17 @@
 import * as crypto from 'node:crypto';
-import * as vscode from 'vscode';
+import type * as vscode from 'vscode';
 import type { MessageRouter } from './webviewMessageRouter';
 import { webviewText } from './sanitizeHtml';
+import { showAuxiliaryPanel } from './auxiliaryPanel';
 
-export class LearningCenterViewProvider implements vscode.WebviewViewProvider {
-  public static readonly viewType = 'orbit.learningCenter';
-  constructor(private readonly router: MessageRouter) {}
-
-  async resolveWebviewView(webviewView: vscode.WebviewView): Promise<void> {
-    webviewView.webview.options = { enableScripts: true };
-    webviewView.webview.html = learningCenterHtml();
-    const sink = { postMessage: (message: unknown) => webviewView.webview.postMessage(message) };
-    const disposable = webviewView.webview.onDidReceiveMessage((message) => { void this.router.handle(message, sink); });
-    webviewView.onDidDispose(() => disposable.dispose());
-  }
+export function openLearningCenterPanel(extensionUri: vscode.Uri, router: MessageRouter): void {
+  showAuxiliaryPanel({
+    viewType: 'orbit.learningCenter.panel',
+    title: 'Agent Learning Center',
+    extensionUri,
+    router,
+    html: learningCenterHtml(),
+  });
 }
 
 export function learningCenterHtml(): string {
