@@ -437,6 +437,18 @@ export interface WorkspaceInfo {
   platform: string;
 }
 
+export interface SandboxView {
+  backend: 'windows-appcontainer' | 'macos-seatbelt' | 'linux-bwrap' | 'unsandboxed';
+  label: string;
+  mode: 'auto' | 'required' | 'off';
+  available: boolean;
+  active: boolean;
+  network: 'deny' | 'allow' | 'unrestricted';
+  workspaceWritable: boolean;
+  reason?: string;
+  warnings: string[];
+}
+
 export interface PublicState {
   config: PublicConfig;
   conversation: Conversation | null;
@@ -453,6 +465,7 @@ export interface PublicState {
   memoryFacts: MemoryFact[];
   skills: SkillView[];
   execution?: ExecutionView | null;
+  sandbox?: SandboxView | null;
 }
 
 export interface SkillView {

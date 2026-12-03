@@ -28,3 +28,9 @@ learning/**
 self-learning/**
 environment-health/**
 text_typescript_*.json
+
+# Packaged extensions and logs are release artifacts, not bundle contents.
+*.log
+builds/**
+orbit-agent-*.vsix
+*.vsix

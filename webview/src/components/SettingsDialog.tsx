@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Activity, Database, Server, SlidersHorizontal, Store, Wrench } from 'lucide-react';
-import type { ApprovalMode, ExecutionView, MemoryFact, PublicConfig, WorkspaceInfo } from '@shared/protocol';
+import type { ApprovalMode, ExecutionView, MemoryFact, PublicConfig, PublicState, WorkspaceInfo } from '@shared/protocol';
 import { rpc } from '@/lib/vscode';
 import { cn } from '@/lib/utils';
 import type { SettingsTab } from '@/state/orbitState';
@@ -49,6 +49,7 @@ export function SettingsDialog({
   toast,
   refresh,
   execution,
+  sandbox,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,6 +65,7 @@ export function SettingsDialog({
   toast: (level: 'info' | 'success' | 'warning' | 'error', message: string) => void;
   refresh: () => Promise<void>;
   execution?: ExecutionView | null;
+  sandbox?: PublicState['sandbox'] | null;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -143,6 +145,7 @@ export function SettingsDialog({
                   execution={execution ?? null}
                   model={config.models.find((m) => m.id === execution?.modelId)?.displayName}
                   provider={config.providers.find((p) => p.id === execution?.providerId)?.displayName}
+                  sandbox={sandbox ?? null}
                 />
               </TabsContent>
               <TabsContent value="data" className="mt-0">

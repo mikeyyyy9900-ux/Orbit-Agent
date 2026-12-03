@@ -42,12 +42,13 @@ async function executeTestCommand(
     throw new OrbitError('approval-rejected', 'The user rejected the test run.');
   }
   if (runtime.signal.aborted) throw new OrbitError('cancelled', 'The request was cancelled.');
-  const result = await runProcess({
+  const result = await (runtime.runCommand ?? runProcess)({
     executable,
     args,
     cwd: runtime.workspaceRoot,
     signal: runtime.signal,
     timeoutMs: runtime.commandTimeoutMs ?? 180_000,
+    workspaceRoot: runtime.workspaceRoot,
   });
   return {
     exitCode: result.exitCode,
@@ -133,12 +134,13 @@ export function createTestingTools(runtime: ToolRuntime) {
           throw new OrbitError('approval-rejected', 'The user rejected the test run.');
         }
         const results = await testing(runtime).runRelatedTests(args.files, runtime.workspaceRoot, (executable, testArgs, cwd) =>
-          runProcess({
+          (runtime.runCommand ?? runProcess)({
             executable,
             args: testArgs,
             cwd,
             signal: runtime.signal,
             timeoutMs: runtime.commandTimeoutMs ?? 180_000,
+            workspaceRoot: runtime.workspaceRoot,
           }),
         );
         return {

@@ -44,6 +44,7 @@ import { OpenAiChatCompletionsLlm } from '../providers/adapters/openaiChatComple
 import { buildSystemPrompt, PROMPT_SPLIT_MARKER } from './prompts';
 import { PromptFingerprintingService } from '../application/contextAccounting/PromptFingerprintingService';
 import { LocalExecutionEngine, type ExecutionEngine } from '../tools/executionEngine';
+import type { CommandRunner } from '../security/sandbox/types';
 
 export interface AgentRunParams {
   conversationId: string;
@@ -105,6 +106,8 @@ export interface AgentRunParams {
   /** Host-owned persistent learning guard. Advisory warnings or hard blocks. */
   learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   commandTimeoutMs?: number;
+  /** Host-owned command execution boundary (sandboxed). Defaults to unsandboxed. */
+  runCommand?: CommandRunner['run'];
   skills?: SkillRegistry;
   disallowedTools?: string[];
   skillHook?: ToolRuntime['skillHook'];
@@ -311,6 +314,7 @@ export class OrbitAgentRuntime {
           executionId,
           learningGuard: params.learningGuard,
           commandTimeoutMs: params.commandTimeoutMs,
+          runCommand: params.runCommand,
           skills: params.skills,
           disallowedTools: params.disallowedTools,
           skillHook: params.skillHook,
@@ -351,6 +355,7 @@ export class OrbitAgentRuntime {
         executionId,
         learningGuard: params.learningGuard,
         commandTimeoutMs: params.commandTimeoutMs,
+        runCommand: params.runCommand,
         skills: params.skills,
         disallowedTools: params.disallowedTools,
         skillHook: params.skillHook,

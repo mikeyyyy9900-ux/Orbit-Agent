@@ -15,6 +15,7 @@ import type { TestingIntegration } from '../application/testing/TestingIntegrati
 import type { McpManager } from '../application/mcp/McpManager';
 import type { SpecialistRole, SubagentResult } from '../application/subagents/SubagentOrchestrator';
 import type { ContextAccountingService, ContextBudgetManager, PromptCacheRegistry } from '../application/contextAccounting';
+import type { CommandRunner } from '../security/sandbox/types';
 
 /**
  * Read-only capabilities plus host-controlled side effects. Nothing here is
@@ -55,6 +56,8 @@ export interface ToolRuntime {
   readonly learningGuard?: (toolName: string, argsFingerprint: string, args?: Record<string, unknown>) => { blocked?: string; warning?: string };
   /** Runtime budget for child processes. */
   readonly commandTimeoutMs?: number;
+  /** Host-owned command execution boundary. Defaults to unsandboxed `runProcess` when absent. */
+  readonly runCommand?: CommandRunner['run'];
   readonly skills?: SkillRegistry;
   /** Tools listed by an active skill are denied even if the registry permits them. */
   readonly disallowedTools?: string[];

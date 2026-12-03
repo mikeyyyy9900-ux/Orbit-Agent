@@ -2,6 +2,7 @@ import type { ApprovalMode, RiskLevel } from '../../shared/protocol';
 import type { ApprovalService } from '../approvalService';
 import { classifyCommand, riskLabel, shouldAutoRun, summarizeCommand } from '../../security/commandPolicy';
 import { runProcess } from '../../tools/terminalTool';
+import type { CommandRunner } from '../../security/sandbox/types';
 import type { Skill, SkillHookEvent, SkillHookRule, SkillHooks } from './SkillRegistry';
 
 export interface SkillHookContext {
@@ -28,6 +29,8 @@ export interface SkillHookRunnerOptions {
   disableShell: boolean;
   commandTimeoutMs: number;
   shell?: string;
+  /** Host command execution boundary; defaults to unsandboxed `runProcess`. */
+  runner?: CommandRunner['run'];
 }
 
 /** Runs explicit command/prompt hooks declared by trusted SKILL.md frontmatter. */
@@ -91,12 +94,13 @@ export class SkillHookRunner {
       }, context.signal);
       if (!approved) throw new Error('The user rejected the skill hook command.');
     }
-    const result = await runProcess({
+    const result = await (this.options.runner ?? runProcess)({
       executable,
       args,
       cwd: context.cwd,
       signal: context.signal ?? new AbortController().signal,
       timeoutMs: Math.max(1, Math.min(timeoutMs ?? this.options.commandTimeoutMs, this.options.commandTimeoutMs)),
+      workspaceRoot: context.cwd,
     });
     if (result.exitCode !== 0) throw new Error(`${summarizeCommand(executable, args)} exited ${result.exitCode}: ${(result.stderr || result.stdout).slice(0, 1000)}`);
     return (result.stdout || '').slice(0, 30_000);

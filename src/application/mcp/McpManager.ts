@@ -1,4 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { SandboxRunOptions } from '../../security/sandbox/types';
+
+/** Host command spawn for stdio MCP servers; sandboxed by Orbit when available. */
+export type McpProcessSpawner = (options: SandboxRunOptions) => Promise<ChildProcessWithoutNullStreams>;
 
 export interface McpServerConfig {
   name: string;
@@ -45,7 +49,7 @@ export class McpManager {
   /** Remove all registrations. Call after disposing child processes. */
   clear(): void { this.servers.clear(); }
 
-  async connect(name: string): Promise<McpServerStatus> {
+  async connect(name: string, spawnProcess?: McpProcessSpawner): Promise<McpServerStatus> {
     const entry = this.servers.get(name);
     if (!entry) throw new Error(`Unknown MCP server: ${name}`);
     if (entry.config.trusted === false) {
@@ -58,11 +62,20 @@ export class McpManager {
       return entry.status;
     }
     try {
-      const child = spawn(entry.config.command, entry.config.args ?? [], {
-        env: { ...process.env, ...(entry.config.env ?? {}) },
-        stdio: ['pipe', 'pipe', 'pipe'],
-        windowsHide: true,
-      });
+      const child = spawnProcess
+        ? await spawnProcess({
+            executable: entry.config.command,
+            args: entry.config.args ?? [],
+            cwd: process.cwd(),
+            signal: new AbortController().signal,
+            timeoutMs: 0,
+            env: entry.config.env ?? {},
+          })
+        : spawn(entry.config.command, entry.config.args ?? [], {
+            env: { ...process.env, ...(entry.config.env ?? {}) },
+            stdio: ['pipe', 'pipe', 'pipe'],
+            windowsHide: true,
+          });
       entry.process = child;
       child.stderr?.on('data', () => undefined);
       await rpc(child, 'initialize', { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: CLIENT_INFO });

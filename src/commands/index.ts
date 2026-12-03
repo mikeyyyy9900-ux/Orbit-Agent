@@ -75,6 +75,16 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     openLearningCenterPanel(context.extensionUri, router);
   });
 
+  register('orbit.cleanSandboxGrants', async () => {
+    if (controller.isRunning) {
+      void vscode.window.showWarningMessage('Stop Orbit before cleaning sandbox grants.');
+      return;
+    }
+    const removed = await controller.removeSandboxGrants();
+    await controller.refreshState();
+    void vscode.window.showInformationMessage(`Removed ${removed} Orbit sandbox ACL grant${removed === 1 ? '' : 's'}.`);
+  });
+
   register('orbit.clearSelfLearning', async () => {
     const choice = await vscode.window.showWarningMessage('Clear ALL self-learning data? This cannot be undone.', { modal: true }, 'Clear learning data');
     if (choice !== 'Clear learning data') return;

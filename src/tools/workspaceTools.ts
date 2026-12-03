@@ -1,7 +1,5 @@
-import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 import { z } from 'zod';
 import type { PlanStep } from '../shared/protocol';
@@ -10,8 +8,8 @@ import { isBinaryExtension, isSensitivePath } from '../security/pathGuard';
 import { bindTool, type ToolProgress } from './toolHelpers';
 import { assertMode } from './permissions';
 import type { ToolRuntime } from './types';
+import { runProcess } from './terminalTool';
 
-const execFileAsync = promisify(execFile);
 const EXCLUDE_GLOB = '**/{node_modules,.git,dist,out,build,coverage,.next,.turbo,vendor,target,bin,obj}/**';
 const MAX_READ_BYTES = 320_000;
 
@@ -359,21 +357,22 @@ function toDiagnostic(diagnostic: vscode.Diagnostic): {
 }
 
 async function runGit(runtime: ToolRuntime, args: string[]): Promise<string> {
-  try {
-    const { stdout, stderr } = await execFileAsync('git', args, {
-      cwd: runtime.workspaceRoot,
-      timeout: 20_000,
-      maxBuffer: 4 * 1024 * 1024,
-      windowsHide: true,
-    });
-    return `${stdout}${stderr ? `\n${stderr}` : ''}`.trim();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (/not a git repository/i.test(message)) {
+  const result = await (runtime.runCommand ?? runProcess)({
+    executable: 'git',
+    args,
+    cwd: runtime.workspaceRoot,
+    signal: runtime.signal ?? new AbortController().signal,
+    timeoutMs: 20_000,
+    workspaceRoot: runtime.workspaceRoot,
+  });
+  const output = `${result.stdout}${result.stderr ? `\n${result.stderr}` : ''}`.trim();
+  if (result.exitCode !== 0) {
+    if (/not a git repository/i.test(output)) {
       throw new OrbitError('not-a-repo', 'This workspace is not a Git repository.');
     }
-    throw new OrbitError('git-failed', 'Git command failed.', message);
+    throw new OrbitError('git-failed', 'Git command failed.', output);
   }
+  return output;
 }
 
 // Keeps the unused-import checker quiet while documenting the expected progress type.

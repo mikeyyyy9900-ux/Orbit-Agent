@@ -39,6 +39,7 @@ export interface OrbitUiState {
   status: AgentStatus;
   version: string;
   execution: ExecutionView | null;
+  sandbox: PublicState['sandbox'] | null;
   selectedModelId?: string;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
@@ -78,6 +79,7 @@ export function initialState(): OrbitUiState {
     status: { phase: 'idle', label: 'Ready' },
     version: '',
     execution: null,
+    sandbox: null,
     selectedModelId: undefined,
     settingsOpen: false,
     settingsTab: 'providers',
@@ -138,6 +140,7 @@ function applyHost(state: OrbitUiState, event: HostEvent): OrbitUiState {
         status: next.status,
         version: next.version,
         execution: next.execution ?? null,
+        sandbox: next.sandbox ?? null,
         selectedModelId: selectedAfterState(state, next.config, next.conversation),
       };
     }

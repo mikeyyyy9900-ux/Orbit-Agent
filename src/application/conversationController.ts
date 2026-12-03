@@ -21,6 +21,7 @@ import {
   type ProviderProfile,
   type PublicConfig,
   type PublicState,
+  type SandboxView,
   type SubmitParams,
   type TimelineEntry,
   type TokenUsage,
@@ -77,6 +78,8 @@ import { PluginRegistry } from './plugins/PluginRegistry';
 import { MarketplaceRegistry } from './marketplace/MarketplaceRegistry';
 import { loadClaudeMemory } from './skills/ClaudeMemory';
 import { SkillHookRunner } from './skills/SkillHookRunner';
+import { SandboxManager } from '../security/sandbox/SandboxManager';
+import type { SandboxRunOptions, SandboxSettings } from '../security/sandbox/types';
 import { loadSkillInstructions, type SkillExpansion } from './skills/SkillInstructionLoader';
 import { metadataFrom, type Skill, type SkillHookEvent, type SkillOverride } from './skills/SkillRegistry';
 import { SubagentOrchestrator, type SpecialistRole, type SubagentResult } from './subagents/SubagentOrchestrator';
@@ -123,6 +126,7 @@ export class ConversationController {
   private selfHealingTimer?: NodeJS.Timeout;
   private learningBypass = false;
   private readonly skillHooks: SkillHookRunner;
+  private readonly sandbox: SandboxManager;
   private activeSkill?: Skill;
   private readonly mcp = new McpManager();
   private readonly modelRegistry = new ModelCapabilityRegistry();
@@ -180,11 +184,25 @@ export class ConversationController {
       this.selfHealingTimer = setInterval(() => { void this.scanEnvironmentHealth().catch(() => undefined); }, 5 * 60_000);
       context.subscriptions?.push({ dispose: () => { if (this.selfHealingTimer) clearInterval(this.selfHealingTimer); } });
     }
+    this.sandbox = new SandboxManager({
+      extensionPath: context.extensionPath,
+      storagePath: path.join(context.globalStorageUri?.fsPath ?? process.cwd(), 'sandbox'),
+      state: context.globalState,
+      settings: () => this.sandboxSettings(),
+      workspaceRoots: () =>
+        vscode.workspace.workspaceFolders?.map((folder) => folder.uri.fsPath) ?? [],
+      log: (message) => { this.diagnostics.push(message.slice(0, 1000)); },
+    });
     this.skillHooks = new SkillHookRunner({
       approvals: this.approvals,
-      disableShell: false,
+      disableShell: true,
       commandTimeoutMs: 120_000,
+      runner: (options) => this.sandbox.run(options),
     });
+    context.subscriptions?.push({ dispose: () => void this.sandbox.dispose() });
+    void this.sandbox.initialize()
+      .catch(() => undefined)
+      .finally(() => { void this.refreshState().catch(() => undefined); });
     const storageRoot =
       context.storageUri?.fsPath ?? context.globalStorageUri?.fsPath ?? context.extensionPath ?? process.cwd();
     this.changeTracker = new AgentChangeTracker(path.join(storageRoot, 'agent-changes.v1.json'));
@@ -252,6 +270,7 @@ export class ConversationController {
       ready: true,
       memoryFacts: this.memory.list(getWorkspaceInfo().root),
       skills: this.listSkills(),
+      sandbox: this.sandboxView(),
       execution: this.executionView(),
     };
   }
@@ -712,6 +731,7 @@ export class ConversationController {
           ? {}
           : this.learning.guard(toolName, fingerprint, getWorkspaceInfo().root),
         commandTimeoutMs: budget.maxCommandDurationMs,
+        runCommand: (options) => this.sandbox.run(options),
         skills: this.skills,
         testing: this.testing,
         mcp: this.mcp,
@@ -1735,6 +1755,7 @@ export class ConversationController {
       skills: this.skills,
       testing: this.testing,
       mcp: this.mcp,
+      runCommand: (options: SandboxRunOptions) => this.sandbox.run(options),
     } as unknown as ToolRuntime;
     return this.delegateTask(
       {
@@ -2026,7 +2047,37 @@ export class ConversationController {
       approvals: this.approvals,
       disableShell: config.get<boolean>('disableSkillShellExecution', true) === true,
       commandTimeoutMs: Math.max(1000, config.get<number>('maxCommandSeconds', 120) * 1000),
+      runner: (options) => this.sandbox.run(options),
     });
+  }
+
+  private sandboxSettings(): SandboxSettings {
+    const config = vscode.workspace.getConfiguration('orbit');
+    return {
+      mode: normalizeSandboxMode(config.get<string>('sandbox.mode', 'auto')),
+      network: config.get<string>('sandbox.network', 'deny') === 'allow' ? 'allow' : 'deny',
+      memoryMb: clampInt(config.get<number>('sandbox.memoryMb', 4096), 256, 32_768),
+      processLimit: clampInt(config.get<number>('sandbox.processLimit', 64), 4, 512),
+      extraReadRoots: stringList(config.get<unknown>('sandbox.extraReadRoots', [])),
+      extraWriteRoots: stringList(config.get<unknown>('sandbox.extraWriteRoots', [])),
+    };
+  }
+
+  async removeSandboxGrants(): Promise<number> { return this.sandbox.removeGrants(); }
+
+  sandboxView(): SandboxView {
+    const status = this.sandbox.status();
+    return {
+      backend: status.backend,
+      label: status.label,
+      mode: status.mode,
+      available: status.available,
+      active: status.active,
+      network: status.network,
+      workspaceWritable: status.workspaceWritable,
+      reason: status.reason,
+      warnings: [...status.warnings],
+    };
   }
 
   private async fireSkillHook(event: SkillHookEvent, toolName: string, toolArgs?: Record<string, unknown>, toolResult?: unknown, skill = this.activeSkill): Promise<string[]> {
@@ -2077,7 +2128,12 @@ export class ConversationController {
     }
     for (const config of pending) this.mcp.register(config);
     for (const config of pending) {
-      if (config.trusted) await this.mcp.connect(config.name).catch(() => undefined);
+      if (config.trusted) {
+        const mcpRoot = getWorkspaceInfo().root ?? process.cwd();
+        await this.mcp.connect(config.name, (options) =>
+          this.sandbox.spawnFor({ ...options, cwd: mcpRoot, workspaceRoot: mcpRoot }),
+        ).catch(() => undefined);
+      }
     }
     return this.listMcpServers();
   }
@@ -2378,4 +2434,17 @@ function calculateCost(model: ModelDefinition, totals: { reportedInputTokens: nu
       ? undefined
       : ((fresh / 1_000_000) * input) + ((totals.cachedInputTokens / 1_000_000) * cached) + ((totals.cacheCreationTokens / 1_000_000) * input) + ((totals.outputTokens / 1_000_000) * output),
   };
+}
+
+function normalizeSandboxMode(value: unknown): SandboxSettings['mode'] {
+  return value === 'required' ? 'required' : value === 'off' ? 'off' : 'auto';
+}
+
+function clampInt(value: unknown, min: number, max: number): number {
+  const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter(Boolean) : [];
 }

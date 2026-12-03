@@ -85,6 +85,11 @@ Read-only Git commands and version checks can be auto-approved in Trusted mode. 
 | `orbit.maxSubagents` | `4` | Maximum specialist subagents per run. |
 | `orbit.maxExecutionMinutes` | `15` | Maximum wall-clock duration per run. |
 | `orbit.maxCommandSeconds` | `120` | Maximum duration of a terminal/test command. |
+| `orbit.sandbox.mode` | `auto` | `auto` / `required` / `off`. Windows AppContainer for agent commands; `required` fails closed. See `docs/SANDBOX.md`. |
+| `orbit.sandbox.network` | `deny` | `deny` or `allow` network inside the sandbox. Independent of `orbit.enableNetworkTools`. |
+| `orbit.sandbox.memoryMb` | `4096` | Per-command memory limit. |
+| `orbit.sandbox.processLimit` | `64` | Maximum active processes per sandboxed command tree. |
+| `orbit.sandbox.extraReadRoots` / `orbit.sandbox.extraWriteRoots` | `[]` | Narrow extra local roots inside the sandbox. |
 | `orbit.maxModelRequests` | `34` | Maximum model requests per run. |
 | Context window | model-defined | Token safety comes from `contextSafetyMargin` and runtime context trimming, not a cumulative token cap. |
 | `orbit.modelRouting` | disabled | Optional transparent model routing; never silently switches model. Optional `reviewerModelId`. |
@@ -101,6 +106,7 @@ Open the Command Palette and search for **Orbit Agent**:
 - `Orbit Agent: Select Model`
 - `Orbit Agent: Stop Agent` (while running)
 - `Orbit Agent: Clear Conversation Data`
+- `Orbit Agent: Clean Sandbox Grants`
 - `Orbit Agent: Import / Export Provider Configuration`
 
 ## Security
@@ -110,6 +116,7 @@ Open the Command Palette and search for **Orbit Agent**:
 - Workspace trust gates all file and terminal tools. Restricted Mode allows Ask mode with pasted/attached content only.
 - Paths are resolved against workspace roots with symlink-escape detection; credential-like files (`.env`, `.ssh/*`, `*.pem`, etc.) and Git internals are blocked.
 - Terminal commands are executed without a shell, with a minimized environment and risk classification. High-risk commands can never be auto-approved.
+- Agent commands on Windows run in an AppContainer sandbox (`orbit.sandbox.*`, default `auto`, network deny) with job-object limits; policy/approvals remain separate. Unsandboxed fallback is reported, `required` fails closed. See `docs/SANDBOX.md`.
 - Configuration exports contain metadata only; imports never overwrite stored secrets.
 
 ## Architecture

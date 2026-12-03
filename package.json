@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -41,7 +41,8 @@
     "onCommand:orbit.scanEnvironment",
     "onCommand:orbit.clearEnvironmentHealth",
     "onCommand:orbit.openLearningCenter",
-    "onCommand:orbit.clearSelfLearning"
+    "onCommand:orbit.clearSelfLearning",
+    "onCommand:orbit.cleanSandboxGrants"
   ],
   "contributes": {
     "viewsContainers": {
@@ -179,6 +180,11 @@
       {
         "command": "orbit.clearSelfLearning",
         "title": "Clear Self-Learning Data",
+        "category": "Orbit Agent"
+      },
+      {
+        "command": "orbit.cleanSandboxGrants",
+        "title": "Clean Sandbox Grants",
         "category": "Orbit Agent"
       }
     ],
@@ -324,6 +330,64 @@
           "minimum": 5,
           "maximum": 1800,
           "markdownDescription": "Maximum duration of a terminal/test command in seconds."
+        },
+        "orbit.sandbox.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "required",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Use a real OS sandbox when available and warn if commands fall back to unsandboxed execution.",
+            "Refuse agent commands unless a sandbox backend is active. Fail closed.",
+            "Disable command sandboxing. Commands run with your full user permissions."
+          ],
+          "default": "auto",
+          "markdownDescription": "Kernel-level isolation for agent terminal, test, and skill-hook commands. The host still applies approvals and command policy first; the sandbox contains what a command can touch. Approvals are never a substitute for isolation."
+        },
+        "orbit.sandbox.network": {
+          "type": "string",
+          "enum": [
+            "deny",
+            "allow"
+          ],
+          "enumDescriptions": [
+            "Sandboxed commands cannot reach the network.",
+            "Sandboxed commands may use the network capability for this installation. Still requires command approval and orbit.enableNetworkTools where applicable."
+          ],
+          "default": "deny",
+          "markdownDescription": "Network access inside the sandbox. Provider/model requests are not affected."
+        },
+        "orbit.sandbox.memoryMb": {
+          "type": "number",
+          "default": 4096,
+          "minimum": 256,
+          "maximum": 32768,
+          "markdownDescription": "Memory limit per sandboxed command in MiB."
+        },
+        "orbit.sandbox.processLimit": {
+          "type": "number",
+          "default": 64,
+          "minimum": 4,
+          "maximum": 512,
+          "markdownDescription": "Maximum number of active processes in a sandboxed command tree."
+        },
+        "orbit.sandbox.extraReadRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Additional local directories readable inside the sandbox. Credentials and home directories are not automatically exposed."
+        },
+        "orbit.sandbox.extraWriteRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Additional local directories writable inside the sandbox. Keep narrow; never add credential or system roots."
         },
         "orbit.maxModelRequests": {
           "type": "number",
@@ -623,7 +687,7 @@
   "scripts": {
     "build": "npm run build:webview && npm run build:ext",
     "build:webview": "vite build",
-    "build:ext": "node esbuild.mjs",
+    "build:ext": "node tools/build-sandbox-win.cjs && node esbuild.mjs",
     "watch": "concurrently -k \"vite build --watch\" \"node esbuild.mjs --watch\"",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p webview/tsconfig.json",
     "test": "vitest run",

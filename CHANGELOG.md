@@ -1,5 +1,25 @@
 # Change Log
 
+## 0.1.29
+
+**Real OS sandboxing for agent command execution on Windows.**
+
+- New `SandboxManager` command boundary injected as `ToolRuntime.runCommand`. Host policy/approvals/`commandPolicy`/`pathGuard`/`ToolExecutionGateway`, budgets, cancellation, `shell:false`, sanitized environment, and output caps still apply first; the sandbox contains what a spawned command can touch. `ToolExecutionGateway`, `commandPolicy`, `pathGuard`, and the `ExecutionBudgetTracker` are unchanged; no tool result can grant permissions.
+- **Windows backend:** `windows-appcontainer`. Bundled prebuilt `resources/sandbox/orbit-sandbox.exe`; source `resources/sandbox/OrbitSandbox.cs`; built at `npm run build:ext` by `tools/build-sandbox-win.cjs` with `csc.exe`. No elevation, no service, no Docker, no WSL.
+- Windows AppContainer + `internetClient` capability + **job object** (kill-on-close, active-process limit, per-process/job memory limits). Default network **deny**; `orbit.sandbox.network=allow` is a separate host choice and never substitutes for `orbit.enableNetworkTools`, MCP trust, or command approval.
+- Workspace/extra roots are granted via `icacls *SID:(OI)(CI)M` / `RX`; per-session `subst` drive exposes a stable root without opening drive roots. User profile, SSH keys, cloud credentials, VS Code secrets, and other ungranted roots are not readable. Private sandboxed home/temp/npm/git runtime under `context.globalStorageUri/sandbox/runtime`. Secrets are not inherited.
+- npm is copied into the private runtime and invoked as `node npm-cli.js`, avoiding AppContainer reads of `Program Files\\nodejs\\node_modules`. UNC workspaces are rejected. Elevated `Program Files` grants are never requested.
+- **Orbit Agent: Clean Sandbox Grants** removes ACLs added by this installation.
+- `orbit.sandbox.mode`: `auto` (default; real sandbox when available, explicit unsandboxed fallback warning) / `required` (fail closed `sandbox-unavailable`) / `off`. `orbit.sandbox.memoryMb`, `orbit.sandbox.processLimit`, `orbit.sandbox.extraReadRoots`, `orbit.sandbox.extraWriteRoots`.
+- **macOS/Linux:** no OS-sandbox backend enabled in this build; `auto` reports unsandboxed fallback and `required` refuses. No silent isolation claims.
+- Wired `run_terminal_command`, `run_test`, `run_related_tests`, `git_status`/`git_diff`, trusted skill-hook shell commands, and trusted **stdio MCP server** spawning through `SandboxManager`. HTTP MCP remains host-gated and cannot be locally contained. Host self-healing `runSafeCommand`, VS Code file edits, provider requests, and web-search tools are not claimed sandboxed.
+- Skill shell remains disabled by default (`orbit.disableSkillShellExecution=true`); skill trust and `allowed-tools` never auto-approve. Cancellation, permission denial, and budget denial are never retried; transient LLM retry policy is unchanged.
+- **Settings → Execution** shows sandbox backend/mode/network/workspace/warnings. Execution details remain only in Settings; main screen unchanged. `SandboxView` added to `PublicState`.
+- Tests: sandbox manager auto/required/off/fallback/fail-closed, output cap, timeout, cancellation, env scrubbing, cancellation-before-start; opt-in real Windows AppContainer integration (`ORBIT_SANDBOX_INTEGRATION=1`). No claim of interactive VS Code E2E, Docker/WSL isolation, or macOS/Linux backend verification.
+- VSIX excludes `*.log`, `builds/**`, `*.vsix`, and logs; `*.vsix` output not re-added to the bundle. Build regenerates `dist/` and the sandbox helper.
+- `npm run check`: typecheck + **51 test files passed + 1 skipped; 295 tests passed + 6 skipped** + build + bundle verification. `npm run secretlint`. `npm run package`.
+- New docs: `docs/SANDBOX.md`.
+
 ## 0.1.28
 
 **Fix durable sessions failing on the second turn with `ToolCallIntegrityError`.**
