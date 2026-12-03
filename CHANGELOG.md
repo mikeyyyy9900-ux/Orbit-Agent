@@ -1,5 +1,15 @@
 # Change Log
 
+## 0.1.27
+
+**Fix the extension-host activation failure that left the Orbit webview blank.**
+
+- Removed the bundled `isomorphic-dompurify`/jsdom dependency. jsdom dynamically requires `./xhr-sync-worker.js`, which is not present in a single-file esbuild bundle, so VS Code failed activation with `Cannot find module './xhr-sync-worker.js'` and the Agent UI never loaded.
+- `webviewText` now performs complete HTML escaping directly, which is sufficient for the Learning Center's text insertion and keeps the extension bundle free of DOM/parser runtime code.
+- Verified the built bundle loads with a stubbed `vscode` module and no longer contains `xhr-sync-worker`.
+- Sidebar still contributes only the **Agent** view; auxiliary tools remain on-demand editor tabs.
+- `npm run check`: typecheck + tests + build.
+
 ## 0.1.26
 
 **Single Agent sidebar view, on-demand auxiliary tools, and LLM retry hardening.**

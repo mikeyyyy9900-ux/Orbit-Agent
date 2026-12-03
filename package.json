@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -627,8 +627,9 @@
     "watch": "concurrently -k \"vite build --watch\" \"node esbuild.mjs --watch\"",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p webview/tsconfig.json",
     "test": "vitest run",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --allow-package-secrets database-connection-string",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "verify:bundle": "node tools/verify-bundle.cjs",
+    "package": "npm run build && npm run verify:bundle && vsce package --no-dependencies --allow-missing-repository --allow-package-secrets database-connection-string",
+    "check": "npm run typecheck && npm run test && npm run build && npm run verify:bundle",
     "secretlint": "secretlint \"src/**/*.ts\" \"webview/src/**/*.ts\" \"webview/src/**/*.tsx\" \"docs/**/*.md\" \"README.md\" --format compact"
   },
   "dependencies": {
@@ -636,7 +637,6 @@
     "@google/genai": "^2.29.1",
     "@streamdown/code": "^2.0.1",
     "diff": "^9.0.0",
-    "isomorphic-dompurify": "^4.9.0",
     "streamdown": "^2.8.1",
     "zod": "^4.1.0"
   },

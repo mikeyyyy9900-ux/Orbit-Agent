@@ -7,7 +7,7 @@ Existing systems inspected: `package.json`, `tsconfig.json`, `src/extension.ts`,
 Dependencies:
 
 - Already present: TypeScript, VS Code API, Zod, Node Crypto, Vitest.
-- Added runtime: `isomorphic-dompurify` — DOMPurify sanitization for untrusted text rendered in the Learning Center webview.
+- Untrusted text rendered in the Learning Center webview is HTML-escaped by `webviewText`; no DOM parser or jsdom is bundled into the extension host.
 - Added dev: `fast-check` — property-based and adversarial safety tests.
 - Added dev: `secretlint` — source secret scanning (`npm run secretlint`); `@secretlint/secretlint-rule-preset-recommend` is installed only so VSCE can resolve `.secretlintrc.json`.
 - SQLite: Node.js built-in `node:sqlite` (Node 24 / VS Code 1.148), loaded via `createRequire` with runtime probe. No native npm binding, no `better-sqlite3`.
@@ -34,7 +34,7 @@ Strong typing via Zod and TypeScript. `node:sqlite` synchronous DatabaseSync; pu
 
 ## Security
 
-`MemorySecurityEngine` classifies sources; prompt-injection patterns for README/source comments/docs/terminal/tool output/retrieved memories; secret detection; admission control; trust assignment; quarantine; retrieval-time filters; factual context separated from behavioral instructions. `canAuthorizeActions=false`. Memory cannot bypass approval, authorization, security, or enable arbitrary execution. Suspicious memories require explicit developer review to release. `Secretlint` scans source/docs. `isomorphic-dompurify` sanitizes untrusted text in the Learning Center.
+`MemorySecurityEngine` classifies sources; prompt-injection patterns for README/source comments/docs/terminal/tool output/retrieved memories; secret detection; admission control; trust assignment; quarantine; retrieval-time filters; factual context separated from behavioral instructions. `canAuthorizeActions=false`. Memory cannot bypass approval, authorization, security, or enable arbitrary execution. Suspicious memories require explicit developer review to release. `Secretlint` scans source/docs. `webviewText` HTML-escapes untrusted text in the Learning Center.
 
 ## Conflict resolution
 
