@@ -16,6 +16,7 @@ import type { McpManager } from '../application/mcp/McpManager';
 import type { SpecialistRole, SubagentResult } from '../application/subagents/SubagentOrchestrator';
 import type { ContextAccountingService, ContextBudgetManager, PromptCacheRegistry } from '../application/contextAccounting';
 import type { CommandRunner } from '../security/sandbox/types';
+import type { RagService } from '../application/rag/RagService';
 
 /**
  * Read-only capabilities plus host-controlled side effects. Nothing here is
@@ -69,6 +70,8 @@ export interface ToolRuntime {
   readonly skillHook?: (event: SkillHookEvent, toolName: string, toolArgs?: Record<string, unknown>, toolResult?: unknown) => Promise<string[]>;
   readonly testing?: TestingIntegration;
   readonly mcp?: McpManager;
+  /** Host-owned retrieval index. Read-only; never grants authority. */
+  readonly rag?: RagService;
   /** Host-owned subagent dispatch. The model can request it but cannot run agents itself. */
   readonly delegateTask?: (input: { role: SpecialistRole; prompt: string; context: string; timeoutMs?: number }, runtime: ToolRuntime) => Promise<SubagentResult>;
 }

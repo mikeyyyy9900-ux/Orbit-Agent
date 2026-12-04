@@ -1,5 +1,19 @@
 # Change Log
 
+## 0.1.30
+
+**Codebase retrieval (RAG): local hybrid search with token-budgeted, untrusted context.**
+
+- New host-owned retrieval layer under `src/application/rag/`: symbol-aware chunking, `.gitignore`/`.orbitignore` handling, sensitive-path and dependency/build exclusion, incremental indexing, and a persistent index in extension storage (never the repository).
+- **Hybrid ranking:** SQLite FTS5 BM25 by default; optional OpenAI-compatible `/v1/embeddings` or Ollama `/api/embed` density via an existing provider profile and `ConfigService.getAuth`; Reciprocal Rank Fusion (`k=60`), dependency-graph expansion, path/symbol phrase reranking, per-file and duplicate-content limits. The JSON fallback keeps retrieval working when `node:sqlite` is unavailable.
+- **Bounded context:** `retrieveForPrompt` injects marked excerpts with file/line/symbol provenance under `min(orbit.rag.tokenBudget, max(400, 20% of context window))`; entries are truncated or omitted with a notice. Retrieval failure never blocks a request.
+- **Read-only tool:** `search_codebase` in Ask, Plan, and Agent modes, registered in the central `ToolPermissionRegistry` and gated by workspace trust. Results repeat that retrieved content is untrusted data and never grants authority.
+- **UI:** Settings → Retrieval shows backend/storage state, file/chunk/vector counts, last index time, progress, warnings, semantic readiness, reindex/clear actions, and embedding configuration. Execution details remain confined to Settings.
+- **Configuration and commands:** `orbit.rag.*` settings; **Orbit Agent: Rebuild Codebase Retrieval Index** and **Orbit Agent: Clear Codebase Retrieval Index**.
+- **Security:** retrieval requires workspace trust; sensitive files and generated/dependency trees are excluded before reading; no content leaves the machine unless embeddings are explicitly enabled; retrieved text is never a permission or policy source.
+- New docs: `docs/RAG.md`; README and Tools/Settings/Commands/Security sections updated.
+- `npm run check`: typecheck + **58 test files passed + 1 skipped; 318 tests passed + 6 skipped** + build + bundle verification. `npm run secretlint`. `npm run package` (VSIX 0.1.30). RAG unit/integration tests cover chunking, ignore handling, store behavior, fusion, graph expansion, budget truncation, and disabled/error states. No live provider retrieval-quality or interactive VS Code E2E claim is made.
+
 ## 0.1.29
 
 **Real OS sandboxing for agent command execution on Windows.**

@@ -85,6 +85,36 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     void vscode.window.showInformationMessage(`Removed ${removed} Orbit sandbox ACL grant${removed === 1 ? '' : 's'}.`);
   });
 
+  register('orbit.reindexRag', async () => {
+    try {
+      const view = await controller.reindexRag();
+      void vscode.window.showInformationMessage(
+        `Codebase retrieval index updated: ${view.files} files, ${view.chunks} chunks, ${view.embeddedChunks} vectors.`,
+      );
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        error instanceof Error ? error.message : 'Could not rebuild the codebase retrieval index.',
+      );
+    }
+  });
+
+  register('orbit.clearRagIndex', async () => {
+    const choice = await vscode.window.showWarningMessage(
+      'Clear the local codebase retrieval index? Workspace files are not changed.',
+      { modal: true },
+      'Clear index',
+    );
+    if (choice !== 'Clear index') return;
+    try {
+      await controller.clearRagIndex();
+      void vscode.window.showInformationMessage('Codebase retrieval index cleared.');
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        error instanceof Error ? error.message : 'Could not clear the codebase retrieval index.',
+      );
+    }
+  });
+
   register('orbit.clearSelfLearning', async () => {
     const choice = await vscode.window.showWarningMessage('Clear ALL self-learning data? This cannot be undone.', { modal: true }, 'Clear learning data');
     if (choice !== 'Clear learning data') return;

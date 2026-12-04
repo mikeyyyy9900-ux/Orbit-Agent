@@ -110,6 +110,7 @@ export function defaultToolPermissionRegistry(): ToolPermissionRegistry {
     'get_dependencies',
     'analyze_impact',
     'get_related_tests',
+    'search_codebase',
     'list_skills',
     'load_skill',
     'discover_tests',

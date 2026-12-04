@@ -39,7 +39,7 @@ export class AgentViewProvider implements vscode.WebviewViewProvider {
     });
   }
 
-  async show(options?: { tab?: 'providers' | 'models' | 'defaults' | 'data' }): Promise<void> {
+  async show(options?: { tab?: 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution' | 'retrieval' }): Promise<void> {
     await vscode.commands.executeCommand('orbit.chat.focus').then(undefined, () => undefined);
     this.view?.show(true);
     if (options?.tab) {

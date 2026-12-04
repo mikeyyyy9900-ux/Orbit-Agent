@@ -449,6 +449,43 @@ export interface SandboxView {
   warnings: string[];
 }
 
+export type RagEmbeddingBackendView = 'none' | 'openai-compatible' | 'ollama';
+
+export interface RagSettingsView {
+  enabled: boolean;
+  autoIndex: boolean;
+  autoInject: boolean;
+  respectGitignore: boolean;
+  maxFileBytes: number;
+  maxFiles: number;
+  topK: number;
+  tokenBudget: number;
+  embeddingBackend: RagEmbeddingBackendView;
+  embeddingProviderId?: string;
+  embeddingModel: string;
+  embeddingDimensions: number;
+}
+
+export interface RagView {
+  enabled: boolean;
+  state: 'disabled' | 'idle' | 'indexing' | 'ready' | 'error';
+  root?: string;
+  files: number;
+  chunks: number;
+  embeddedChunks: number;
+  storage: 'sqlite' | 'json' | 'unavailable';
+  embeddingBackend: RagEmbeddingBackendView;
+  embeddingModel?: string;
+  embeddingDimensions?: number;
+  semanticReady: boolean;
+  lastIndexedAt?: number;
+  lastIndexDurationMs?: number;
+  lastError?: string;
+  warning?: string;
+  progress?: { phase: 'scanning' | 'reading' | 'embedding' | 'cleaning'; processed: number; total: number };
+  settings: RagSettingsView;
+}
+
 export interface PublicState {
   config: PublicConfig;
   conversation: Conversation | null;
@@ -466,6 +503,7 @@ export interface PublicState {
   skills: SkillView[];
   execution?: ExecutionView | null;
   sandbox?: SandboxView | null;
+  rag?: RagView | null;
 }
 
 export interface SkillView {
@@ -712,7 +750,11 @@ export type RpcMethod =
   | 'deleteMemory'
   | 'answerQuestion'
   | 'approvePlan'
-  | 'copyText';
+  | 'copyText'
+  | 'getRagState'
+  | 'reindexRag'
+  | 'clearRagIndex'
+  | 'updateRagSettings';
 
 export interface RpcRequest {
   type: 'rpc';
@@ -754,9 +796,10 @@ export type HostEvent =
   | { type: 'error'; conversationId?: string; messageId?: string; error: AgentErrorView }
   | { type: 'runEnd'; conversationId: string; conversation: Conversation }
   | { type: 'execution'; execution: ExecutionView | null }
+  | { type: 'rag'; rag: RagView | null }
   | { type: 'changes'; conversationId: string; changes: ChangeView[] }
   | { type: 'toast'; level: 'info' | 'success' | 'warning' | 'error'; message: string }
-  | { type: 'openSettings'; tab?: 'providers' | 'models' | 'defaults' | 'data' }
+  | { type: 'openSettings'; tab?: 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution' | 'retrieval' }
   | { type: 'openModelPicker' }
   | { type: 'focusComposer' }
   | { type: 'configChanged'; config: PublicConfig };

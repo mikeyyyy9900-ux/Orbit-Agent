@@ -2,7 +2,7 @@
   "name": "orbit-agent",
   "displayName": "Orbit Agent",
   "description": "A provider-agnostic AI coding agent for VS Code. Bring your own provider, model, and key.",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "publisher": "orbit-labs",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -185,6 +185,16 @@
       {
         "command": "orbit.cleanSandboxGrants",
         "title": "Clean Sandbox Grants",
+        "category": "Orbit Agent"
+      },
+      {
+        "command": "orbit.reindexRag",
+        "title": "Rebuild Codebase Retrieval Index",
+        "category": "Orbit Agent"
+      },
+      {
+        "command": "orbit.clearRagIndex",
+        "title": "Clear Codebase Retrieval Index",
         "category": "Orbit Agent"
       }
     ],
@@ -659,6 +669,115 @@
           "default": 0,
           "minimum": 0,
           "description": "Optional memory retention in ms; 0 = retain."
+        },
+        "orbit.rag.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable local codebase retrieval (RAG) for Ask, Plan, and Agent modes."
+        },
+        "orbit.rag.autoIndex": {
+          "type": "boolean",
+          "default": true,
+          "description": "Build and refresh the local retrieval index automatically for trusted workspaces."
+        },
+        "orbit.rag.autoInject": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Inject a small set of retrieved excerpts into each request. Excerpts are wrapped as untrusted data with file/line provenance and never grant permissions."
+        },
+        "orbit.rag.respectGitignore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Honor .gitignore and .orbitignore files while indexing. Sensitive files are always excluded."
+        },
+        "orbit.rag.extraExcludes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional .gitignore-style patterns to exclude from the retrieval index."
+        },
+        "orbit.rag.maxFileBytes": {
+          "type": "number",
+          "default": 400000,
+          "minimum": 1024,
+          "maximum": 4000000,
+          "description": "Maximum size of a text file considered for indexing."
+        },
+        "orbit.rag.maxFiles": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 50,
+          "maximum": 50000,
+          "description": "Maximum number of files indexed per workspace."
+        },
+        "orbit.rag.maxChunkLines": {
+          "type": "number",
+          "default": 80,
+          "minimum": 8,
+          "maximum": 400,
+          "description": "Maximum lines per retrieval chunk before a symbol or file section is split."
+        },
+        "orbit.rag.chunkOverlapLines": {
+          "type": "number",
+          "default": 8,
+          "minimum": 0,
+          "maximum": 80,
+          "description": "Line overlap between adjacent chunks of the same file."
+        },
+        "orbit.rag.topK": {
+          "type": "number",
+          "default": 8,
+          "minimum": 1,
+          "maximum": 30,
+          "description": "Maximum retrieved excerpts returned by search_codebase and automatic context injection."
+        },
+        "orbit.rag.candidateLimit": {
+          "type": "number",
+          "default": 80,
+          "minimum": 10,
+          "maximum": 300,
+          "description": "Candidate pool size for hybrid lexical/dense fusion before reranking."
+        },
+        "orbit.rag.tokenBudget": {
+          "type": "number",
+          "default": 4000,
+          "minimum": 400,
+          "maximum": 20000,
+          "description": "Maximum estimated tokens of retrieved codebase context added to one request."
+        },
+        "orbit.rag.embeddingBackend": {
+          "type": "string",
+          "enum": [
+            "none",
+            "openai-compatible",
+            "ollama"
+          ],
+          "enumDescriptions": [
+            "Fully local lexical (BM25) retrieval. No file contents leave the machine.",
+            "Optional OpenAI-compatible /v1/embeddings endpoint. Sends chunk text to the configured provider.",
+            "Optional local Ollama embedding endpoint."
+          ],
+          "default": "none",
+          "description": "Dense embedding backend. The default is lexical-only and fully offline."
+        },
+        "orbit.rag.embeddingProviderId": {
+          "type": "string",
+          "default": "",
+          "description": "Provider id whose base URL and credentials are used for embeddings. Leave blank to choose a provider in Settings > Retrieval."
+        },
+        "orbit.rag.embeddingModel": {
+          "type": "string",
+          "default": "text-embedding-3-small",
+          "description": "Embedding model name for the configured backend."
+        },
+        "orbit.rag.embeddingDimensions": {
+          "type": "number",
+          "default": 1536,
+          "minimum": 8,
+          "maximum": 8192,
+          "description": "Embedding vector dimensions. Must match the model; a mismatch is reported instead of silently truncating."
         },
         "orbit.contextWarningThreshold": {
           "type": "number",

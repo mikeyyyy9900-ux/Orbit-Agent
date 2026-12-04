@@ -31,6 +31,7 @@ import {
 import { OrbitError, ProviderError, normalizeProviderError } from '../shared/errors';
 import { computeContextBudget, estimateTokens, truncateToTokens } from '../context/tokenBudget';
 import { ContextAssembler } from '../application/context/ContextAssembler';
+import type { RagService } from '../application/rag/RagService';
 import type { ToolRuntime } from '../tools/types';
 import type { ContextAccountingService, ContextBudgetManager, PromptCacheRegistry } from '../application/contextAccounting';
 import type { ApprovalService } from '../application/approvalService';
@@ -114,6 +115,8 @@ export interface AgentRunParams {
   testing?: TestingIntegration;
   mcp?: McpManager;
   delegateTask?: (input: { role: SpecialistRole; prompt: string; context: string; timeoutMs?: number }, runtime: ToolRuntime) => Promise<SubagentResult>;
+  /** Host-owned read-only retrieval index; never grants tool authority. */
+  rag?: RagService;
 }
 
 export interface AgentRunResult {
@@ -321,6 +324,7 @@ export class OrbitAgentRuntime {
           testing: params.testing,
           mcp: params.mcp,
           delegateTask: params.delegateTask,
+          rag: params.rag,
         } as ToolRuntime),
       }, params.mode).filter((tool) => !params.disallowedTools?.includes(toolName(tool)));
       const [stablePrefix = '', ...dynamicParts] = systemInstruction.split(PROMPT_SPLIT_MARKER);
@@ -362,6 +366,7 @@ export class OrbitAgentRuntime {
         testing: params.testing,
         mcp: params.mcp,
         delegateTask: params.delegateTask,
+        rag: params.rag,
         canStartToolCall: params.canStartToolCall,
       };
 

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Activity, Database, Server, SlidersHorizontal, Store, Wrench } from 'lucide-react';
-import type { ApprovalMode, ExecutionView, MemoryFact, PublicConfig, PublicState, WorkspaceInfo } from '@shared/protocol';
+import { Activity, Database, Search, Server, SlidersHorizontal, Store, Wrench } from 'lucide-react';
+import type { ApprovalMode, ExecutionView, MemoryFact, PublicConfig, PublicState, RagView, WorkspaceInfo } from '@shared/protocol';
 import { rpc } from '@/lib/vscode';
 import { cn } from '@/lib/utils';
 import type { SettingsTab } from '@/state/orbitState';
@@ -20,6 +20,7 @@ import { DefaultsSettings } from './settings/DefaultsSettings';
 import { DataSettings } from './settings/DataSettings';
 import { MarketplaceSettings } from './settings/MarketplaceSettings';
 import { ExecutionSettings } from './settings/ExecutionSettings';
+import { RetrievalSettings } from './settings/RetrievalSettings';
 
 const TABS: Array<{
   value: SettingsTab;
@@ -29,6 +30,7 @@ const TABS: Array<{
   { value: 'providers', label: 'Providers', icon: Server },
   { value: 'models', label: 'Models', icon: Wrench },
   { value: 'defaults', label: 'Defaults', icon: SlidersHorizontal },
+  { value: 'retrieval', label: 'Retrieval', icon: Search },
   { value: 'marketplace', label: 'Marketplace', icon: Store },
   { value: 'data', label: 'Data', icon: Database },
   { value: 'execution', label: 'Execution', icon: Activity },
@@ -50,6 +52,7 @@ export function SettingsDialog({
   refresh,
   execution,
   sandbox,
+  rag,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -66,6 +69,7 @@ export function SettingsDialog({
   refresh: () => Promise<void>;
   execution?: ExecutionView | null;
   sandbox?: PublicState['sandbox'] | null;
+  rag?: RagView | null;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -139,6 +143,9 @@ export function SettingsDialog({
               </TabsContent>
               <TabsContent value="marketplace" className="mt-0">
                 <MarketplaceSettings actions={actions} open={open && tab === 'marketplace'} />
+              </TabsContent>
+              <TabsContent value="retrieval" className="mt-0">
+                <RetrievalSettings rag={rag ?? null} config={config} actions={actions} />
               </TabsContent>
               <TabsContent value="execution" className="mt-0">
                 <ExecutionSettings

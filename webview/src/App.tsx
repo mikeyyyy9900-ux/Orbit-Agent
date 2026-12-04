@@ -453,6 +453,7 @@ export function App() {
           refresh={refresh}
           execution={state.execution}
           sandbox={state.sandbox ?? null}
+          rag={state.rag}
         />
 
         <ToastViewport

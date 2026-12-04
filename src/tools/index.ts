@@ -10,6 +10,7 @@ import { assertMode } from './permissions';
 import { createWebSearchTool } from './webSearchTool';
 import { createWorkspaceTools } from './workspaceTools';
 import { createCodebaseTools, workspaceCodebase } from './codebaseTools';
+import { createRagTool } from './ragTool';
 import { createTestingTools } from './testingTools';
 import { createSkillTools } from './skillTools';
 import { createSubagentTool } from './subagentTools';
@@ -23,6 +24,7 @@ const READ_ONLY_TOOLS = new Set([
   'get_diagnostics',
   'git_status',
   'git_diff',
+  'search_codebase',
 ]);
 
 const PLAN_TOOLS = new Set([...READ_ONLY_TOOLS, 'update_plan']);
@@ -138,6 +140,7 @@ export function createAgentTools(runtime: ToolRuntime, mode: Mode): FunctionTool
     createQuestionTool(runtime),
     createRememberTool(runtime),
     ...createCodebaseTools(runtime, workspaceCodebase),
+    ...(runtime.rag ? [createRagTool(runtime)] : []),
     ...createSkillTools(runtime),
     ...readOnlyTesting,
   ];

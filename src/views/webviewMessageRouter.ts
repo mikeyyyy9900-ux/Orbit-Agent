@@ -6,6 +6,7 @@ import {
   type ModeDefaults,
   type ModelDraft,
   type ProviderDraft,
+  type RagSettingsView,
   type RpcRequest,
   type RpcResponse,
   type SubmitParams,
@@ -556,8 +557,20 @@ export class MessageRouter {
       }
 
       case 'openSettings':
-        this.bridge.broadcast({ type: 'openSettings', tab: params.tab as 'providers' | 'models' | 'defaults' | 'data' | undefined });
+        this.bridge.broadcast({ type: 'openSettings', tab: params.tab as 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution' | 'retrieval' | undefined });
         return true;
+
+      case 'getRagState':
+        return this.controller.ragView();
+
+      case 'reindexRag':
+        return this.controller.reindexRag();
+
+      case 'clearRagIndex':
+        return this.controller.clearRagIndex();
+
+      case 'updateRagSettings':
+        return this.controller.updateRagSettings((params.settings ?? params) as Partial<RagSettingsView>);
 
       case 'openInEditor':
         await vscode.commands.executeCommand('orbit.openInEditor');

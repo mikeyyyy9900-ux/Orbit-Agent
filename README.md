@@ -17,6 +17,7 @@ Built on the **Google Agent Development Kit (ADK) for TypeScript**, with a custo
 - **Self-healing environment.** `Environment Health` view + `Orbit Agent: Scan Environment Health`. Event-driven read-only diagnostics for terminal/PATH/runtime/package/Git/port/permission/network/project/agent-tool issues; root cause + evidence + risk; explicit approval; narrow repairs; verification; rollback; persistent redacted history; Windows 11 user-PATH support. See `docs/ENVIRONMENT_HEALTH.md`.
 - **Self-learning intelligence.** `Agent Learning Center` view. Persistent global/project/task/episodic/semantic memory; learns corrections/verified outcomes/tool usage; offline relevance retrieval; adaptive execution; consolidation; conflict resolution; memory poisoning protection; quarantine; no model retraining; no secrets; `orbit.selfLearning.*`. See `docs/SELF_LEARNING.md`.
 - **SQLite memory infrastructure.** `node:sqlite` persistence, Zod validation, FTS5 retrieval, migrations/transactions, integrity hashes, audit chain, quarantined storage, HTML-escaped webview text, Secretlint, and Fast-check tests. No native SQLite dependency or mandatory embeddings. See `docs/MEMORY_INFRASTRUCTURE.md`.
+- **Codebase retrieval (RAG).** Local hybrid search over workspace code and docs: SQLite FTS5 BM25 by default, optional OpenAI-compatible or Ollama embeddings, Reciprocal Rank Fusion, dependency-graph expansion, symbol-aware chunking, `.gitignore`/sensitive-path exclusions, token-budgeted context with file/line provenance, and a read-only `search_codebase` tool. Fully offline unless an embedding backend is explicitly enabled. Retrieved content is untrusted data and never grants permissions. See `docs/RAG.md`.
 
 - **Skills + marketplace + `/` commands.** Claude-style `SKILL.md`, `.orbit/skills`, `.claude/skills`, plugin `skills/`; `/skill-name args`, `/plugin:skill`, `$ARGUMENTS`/`$N`, `context:fork`, `agent`/`model`/`effort`/`background`, hooks, `paths`, `allowed-tools`/`disallowed-tools`, `!` dynamic context, `@` file refs, `disable-model-invocation`, `user-invocable`; scripts never auto-executed. Marketplace `.orbit-plugin/marketplace.json` / `.claude-plugin/marketplace.json`, `name@marketplace`, local/GitHub/git/git-subdir/archive/npm/command (`command` requires explicit `trusted:true`), `/marketplace`, `/plugin`, `/skills`, `/plugins`, `/reload-skills`, `/reload-plugins`, `/sync-claude-ai`, `/install-skill`, `/install-plugin`. No install scripts; no command sources without trust. `ExtensionsDialog` + RPC.
 - **Durable memory.** File-backed auto memory (`MEMORY.md` + topic files, `memory.json`, atomic writes, read-back verification, workspace-scoped) persists user preferences/project facts across sessions; facts are injected into the prompt; `remember`, `listMemory`, `deleteMemory`, `clearMemory`. Claude-style + Antigravity-Knowledge-Item patterns; secrets are not stored.
@@ -64,6 +65,7 @@ The agent can use these tools, subject to the active mode, workspace trust, and 
 - `list_skills`, `load_skill` (skills; trusted workspace/global `SKILL.md`; progressive loading; scripts never auto-executed)
 - `mcp_<server>_<tool>` (MCP; trusted stdio/HTTP servers from `orbit.mcpServers`; AGENT mode; explicit approval; output untrusted)
 - codebase intelligence: `get_project_map`, `search_symbols`, `find_definition`, `find_references`, `get_dependencies`, `analyze_impact`, `get_related_tests`
+- `search_codebase` (read-only hybrid retrieval over the local RAG index; Ask/Plan/Agent; untrusted excerpts with path/line provenance)
 - `ask_question`, `remember`, `load_skill`, `update_plan` (Plan), `update_todos` (Agent)
 
 All tools are registered in a mandatory `ToolPermissionRegistry`; host-enforced mode/trust/terminal/network gates apply in addition to approvals.
@@ -90,6 +92,11 @@ Read-only Git commands and version checks can be auto-approved in Trusted mode. 
 | `orbit.sandbox.memoryMb` | `4096` | Per-command memory limit. |
 | `orbit.sandbox.processLimit` | `64` | Maximum active processes per sandboxed command tree. |
 | `orbit.sandbox.extraReadRoots` / `orbit.sandbox.extraWriteRoots` | `[]` | Narrow extra local roots inside the sandbox. |
+| `orbit.rag.enabled` | `true` | Local codebase indexing and `search_codebase` for trusted workspaces. |
+| `orbit.rag.autoIndex` / `orbit.rag.autoInject` | `true` | Incremental indexing/watching, and token-budgeted automatic context injection. |
+| `orbit.rag.embeddingBackend` | `none` | `none` (offline BM25), `openai-compatible`, or `ollama`. Dense embeddings are opt-in. |
+| `orbit.rag.tokenBudget` / `orbit.rag.topK` | `4000` / `8` | Retrieved-context token budget and excerpt count. |
+| `orbit.rag.respectGitignore` / `orbit.rag.extraExcludes` | `true` / `[]` | Ignore handling; dependency, build, and sensitive files are always excluded. See `docs/RAG.md`. |
 | `orbit.maxModelRequests` | `34` | Maximum model requests per run. |
 | Context window | model-defined | Token safety comes from `contextSafetyMargin` and runtime context trimming, not a cumulative token cap. |
 | `orbit.modelRouting` | disabled | Optional transparent model routing; never silently switches model. Optional `reviewerModelId`. |
@@ -107,6 +114,8 @@ Open the Command Palette and search for **Orbit Agent**:
 - `Orbit Agent: Stop Agent` (while running)
 - `Orbit Agent: Clear Conversation Data`
 - `Orbit Agent: Clean Sandbox Grants`
+- `Orbit Agent: Rebuild Codebase Retrieval Index`
+- `Orbit Agent: Clear Codebase Retrieval Index`
 - `Orbit Agent: Import / Export Provider Configuration`
 
 ## Security
@@ -117,6 +126,7 @@ Open the Command Palette and search for **Orbit Agent**:
 - Paths are resolved against workspace roots with symlink-escape detection; credential-like files (`.env`, `.ssh/*`, `*.pem`, etc.) and Git internals are blocked.
 - Terminal commands are executed without a shell, with a minimized environment and risk classification. High-risk commands can never be auto-approved.
 - Agent commands on Windows run in an AppContainer sandbox (`orbit.sandbox.*`, default `auto`, network deny) with job-object limits; policy/approvals remain separate. Unsandboxed fallback is reported, `required` fails closed. See `docs/SANDBOX.md`.
+- Codebase retrieval is host-owned and read-only: it requires workspace trust, excludes sensitive/generated paths before reading, stores the index in extension storage, and marks retrieved excerpts as untrusted data with file/line provenance. Retrieval never authorizes actions and sends no content off-machine unless an embedding backend is explicitly enabled. See `docs/RAG.md`.
 - Configuration exports contain metadata only; imports never overwrite stored secrets.
 
 ## Architecture

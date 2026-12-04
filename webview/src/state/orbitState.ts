@@ -9,13 +9,14 @@ import type {
   QuestionRequest,
   PublicConfig,
   PublicState,
+  RagView,
   SkillView,
   WorkspaceInfo,
 } from '@shared/protocol';
 import { emptyConfig } from '@shared/protocol';
 import { defaultModelFor } from '@/lib/utils';
 
-export type SettingsTab = 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution';
+export type SettingsTab = 'providers' | 'models' | 'defaults' | 'marketplace' | 'data' | 'execution' | 'retrieval';
 export type ToastLevel = 'info' | 'success' | 'warning' | 'error';
 
 export interface ToastItem {
@@ -40,6 +41,7 @@ export interface OrbitUiState {
   version: string;
   execution: ExecutionView | null;
   sandbox: PublicState['sandbox'] | null;
+  rag: RagView | null;
   selectedModelId?: string;
   settingsOpen: boolean;
   settingsTab: SettingsTab;
@@ -80,6 +82,7 @@ export function initialState(): OrbitUiState {
     version: '',
     execution: null,
     sandbox: null,
+    rag: null,
     selectedModelId: undefined,
     settingsOpen: false,
     settingsTab: 'providers',
@@ -141,6 +144,7 @@ function applyHost(state: OrbitUiState, event: HostEvent): OrbitUiState {
         version: next.version,
         execution: next.execution ?? null,
         sandbox: next.sandbox ?? null,
+        rag: next.rag ?? null,
         selectedModelId: selectedAfterState(state, next.config, next.conversation),
       };
     }
@@ -154,6 +158,8 @@ function applyHost(state: OrbitUiState, event: HostEvent): OrbitUiState {
       return { ...state, conversations: event.conversations };
     case 'execution':
       return { ...state, execution: event.execution };
+    case 'rag':
+      return { ...state, rag: event.rag };
     case 'changes':
       return state.conversation?.id === event.conversationId
         ? updateConversation(state, (conversation) => ({ ...conversation, changes: event.changes }))
